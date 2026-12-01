@@ -1,5 +1,5 @@
 {
-    "Alarmvariable": [
+    "AlarmVariable": [
         "AlarmReceipt",
         "CreateCCUProgram",
         "DeleteCCUProgram",
@@ -21,7 +21,11 @@
         "ResetTimer"
     ],
     "ExtendedConfigurator": [],
-    "Funkpegel": [
+    "Favorites": [
+        "GetFavoriteList",
+        "GetFavorites"
+    ],
+    "RadioLevels": [
         "GetRSSIValues"
     ],
     "HeatingDevice": [
@@ -78,7 +82,7 @@
     "PowerMeter": [
         "RequestState"
     ],
-    "Programme": [
+    "Programs": [
         "ReadPrograms",
         "StartProgram"
     ],
@@ -101,14 +105,14 @@
         "WriteValueString",
         "WriteValueString2"
     ],
-    "Servicemeldungen": [
+    "ServiceMessages": [
         "ConfirmAllServiceMessages",
         "ConfirmServiceMessage",
         "CreateCCUProgram",
         "DeleteCCUProgram",
         "GetServiceMessages"
     ],
-    "Systemvariablen": [
+    "SystemVariables": [
         "CreateCCUProgram",
         "DeleteCCUProgram",
         "ReadSystemVariables",

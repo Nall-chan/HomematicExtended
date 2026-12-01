@@ -16,6 +16,7 @@ namespace HMExtended
         public const Servicemeldungen = '{5368AD8F-6874-4A42-B7E8-0F906E6F945A}';
         public const Funkpegel = '{9F93D21E-D308-4824-9052-764B04EBB7AB}';
         public const Programme = '{A5010577-C443-4A85-ABF2-3F2D6CDD2465}';
+        public const Favorites = '{46B08568-F8FC-4899-9C63-1CBEC6748590}';
         public const Dis_WM55 = '{271BCAB1-0658-46D9-A164-985AEB641B48}';
         public const Dis_EP_WM55 = '{E64ED916-FA6C-45B2-B8E3-EDC3191BC4C0}';
         public const RemoteScript = '{246EDB89-70BC-403B-A1FA-3B3B1B540401}';

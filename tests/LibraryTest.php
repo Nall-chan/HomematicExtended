@@ -10,9 +10,9 @@ class LibraryTest extends TestCaseSymconValidation
     {
         $this->validateLibrary(__DIR__ . '/..');
     }
-    public function testValidateAlarmvariable(): void
+    public function testValidateAlarmVariable(): void
     {
-        $this->validateModule(__DIR__ . '/../Alarmvariable');
+        $this->validateModule(__DIR__ . '/../AlarmVariable');
     }
     public function testValidateClimacontrolRegulator(): void
     {
@@ -46,9 +46,13 @@ class LibraryTest extends TestCaseSymconValidation
     {
         $this->validateModule(__DIR__ . '/../PowerMeter');
     }
-    public function testValidateProgramme(): void
+    public function testValidateFavorites(): void
     {
-        $this->validateModule(__DIR__ . '/../Programme');
+        $this->validateModule(__DIR__ . '/../Favorites');
+    }
+    public function testValidatePrograms(): void
+    {
+        $this->validateModule(__DIR__ . '/../Programs');
     }
     public function testValidateRFInterface(): void
     {
@@ -58,17 +62,17 @@ class LibraryTest extends TestCaseSymconValidation
     {
         $this->validateModule(__DIR__ . '/../RFInterfaceSplitter');
     }
-    public function testValidateSystemvariablen(): void
+    public function testValidateSystemVariables(): void
     {
-        $this->validateModule(__DIR__ . '/../Systemvariablen');
+        $this->validateModule(__DIR__ . '/../SystemVariables');
     }
-    public function testValidateServicemeldungen(): void
+    public function testValidateServiceMessages(): void
     {
-        $this->validateModule(__DIR__ . '/../Servicemeldungen');
+        $this->validateModule(__DIR__ . '/../ServiceMessages');
     }
-    public function testValidateFunkpegel(): void
+    public function testValidateRadioLevels(): void
     {
-        $this->validateModule(__DIR__ . '/../Funkpegel');
+        $this->validateModule(__DIR__ . '/../RadioLevels');
     }
     public function testValidateRGBW(): void
     {

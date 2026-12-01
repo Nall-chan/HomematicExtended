@@ -16,6 +16,7 @@ Erweitert IPS um die native Unterstützung von:
 * Servicemeldungen der CCU (alle Schnittstellen) als Kachel
 * Funkpegel (RSSI) aller Funkgeräte als Kachel
 * Programmen auf der CCU
+* Favoritenlisten der CCU
 * Summenzähler aller Typen von Verbrauchsmessern
 * Display Status-Anzeige (Dis-WM55)
 * ePaper Status-Anzeige (Dis-EP-WM55)
@@ -35,6 +36,7 @@ Erweitert IPS um die native Unterstützung von:
   - [HomeMatic Powermeter:](#homematic-powermeter)
   - [HomeMatic Weather:](#homematic-weather)
   - [HomeMatic Programme:](#homematic-programme)
+  - [HomeMatic Favoriten:](#homematic-favoriten)
   - [HomeMatic RemoteScript Interface:](#homematic-remotescript-interface)
   - [HomeMatic Dis-WM55:](#homematic-dis-wm55)
   - [HomeMatic Dis-EP-WM55:](#homematic-dis-ep-wm55)
@@ -58,21 +60,21 @@ Erweitert IPS um die native Unterstützung von:
 
 ## 1. Funktionsumfang
 
-### [HomeMatic Systemvariablen:](Systemvariablen/)  
+### [HomeMatic Systemvariablen:](SystemVariables/)  
 
    Die in einer Liste gewählten Systemvariablen der CCU als bedienbare Statusvariablen.  
    Ein vom Modul angelegtes CCU-Programm meldet jede Aktualisierung sofort über eine Taste der virtuellen Fernbedienung, gelesen wird mit einer Anfrage für alle Systemvariablen.  
 
-### [HomeMatic Alarmvariable:](Alarmvariable/)  
+### [HomeMatic Alarmvariable:](AlarmVariable/)  
 
    Eine Alarmvariable der CCU mit Zustand, erstem und letztem Alarm und dem Auslöser. Der Alarm kann aus Symcon quittiert werden.  
 
-### [HomeMatic Servicemeldungen:](Servicemeldungen/)  
+### [HomeMatic Servicemeldungen:](ServiceMessages/)  
 
    Die Servicemeldungen der CCU von BidCos-RF, HmIP und Wired als Kachel mit Filter nach Art (Erreichbarkeit, Batterie, Sabotage, Konfiguration) und Suche. Bestätigen einzelner oder aller Meldungen, PHP-Befehle für Skripte.  
    Ein vom Modul angelegtes CCU-Programm meldet jede Änderung über eine Taste der virtuellen Fernbedienung.  
 
-### [HomeMatic Funkpegel:](Funkpegel/)  
+### [HomeMatic Funkpegel:](RadioLevels/)  
 
    Die Funkpegel aller Funkgeräte in beide Richtungen als Kachel mit Bewertung, Filter nach Schnittstelle und Gateway, Sortierung und Suche. Zeigt bei BidCos-RF das zugeordnete und alle weiteren Gateways, die ein Gerät hören, Roaming sowie den Duty Cycle der Funkmodule.  
 
@@ -84,11 +86,15 @@ Erweitert IPS um die native Unterstützung von:
 
    Werte der HmIP-Wetterstationen (HmIP-SWO-B, -PL, -PR) sowie Summe, heute und gestern von Sonnenscheindauer und Regenmenge aus den Systemvariablen der CCU.  
 
-### [HomeMatic Programme:](Programme/)  
+### [HomeMatic Programme:](Programs/)  
 
    Abfragen der auf der CCU vorhandenen HM-Programme.  
    Ausführen der HM-Programme auf der CCU.  
    Standard Actionhandler für die Bedienung der HM-Programme aus dem IPS-Webfront.  
+
+### [HomeMatic Favoriten:](Favorites/)  
+
+   Die Favoritenlisten der CCU mit allen Einträgen (Kanäle, Systemvariablen, Alarmvariablen, Programme) und den zugehörigen Symcon-Instanzen als PHP-Befehl, z.B. um eine Gruppe von Aktoren gemeinsam zu schalten.  
 
 ### [HomeMatic RemoteScript Interface:](HomeMaticScript)  
 
@@ -137,7 +143,7 @@ Erweitert IPS um die native Unterstützung von:
 
 ### [HomeMatic Extended Konfigurator:](ExtendedConfigurator/)
 
-   Legt die Instanzen der Geräte dieser Library an (Powermeter, Wetterstationen, Displays, Heizungsgeräte, Systemvariablen, Alarmvariablen, Servicemeldungen, Funkpegel, Programme, RemoteScript und WR-Interface).
+   Legt die Instanzen der Geräte dieser Library an (Powermeter, Wetterstationen, Displays, Heizungsgeräte, Systemvariablen, Alarmvariablen, Servicemeldungen, Funkpegel, Favoriten, Programme, RemoteScript und WR-Interface).
    Bereits angelegte Instanzen werden erkannt. Instanzen, zu denen kein Gerät auf der CCU gefunden wird, werden mit einem Hinweis angezeigt.
 
 ### [HomeMatic RF-Interface Splitter:](RFInterfaceSplitter/)
@@ -193,6 +199,7 @@ Erweitert IPS um die native Unterstützung von:
 |           HomeMatic RGBW            |    Device    | {B9AB52A2-96AE-499E-A5A6-7A1E316FC90D} |
 |          HomeMatic Weather          |    Device    | {0877F1DB-2277-4B74-BCD9-E10D81015C31} |
 |         HomeMatic Programme         |    Device    | {A5010577-C443-4A85-ABF2-3F2D6CDD2465} |
+|         HomeMatic Favoriten         |    Device    | {46B08568-F8FC-4899-9C63-1CBEC6748590} |
 |  HomeMatic RemoteScript Interface   |    Device    | {246EDB89-70BC-403B-A1FA-3B3B1B540401} |
 |         HomeMatic Dis-WM55          |    Device    | {271BCAB1-0658-46D9-A164-985AEB641B48} |
 |        HomeMatic Dis-EP-WM55        |    Device    | {E64ED916-FA6C-45B2-B8E3-EDC3191BC4C0} |
@@ -206,6 +213,16 @@ Erweitert IPS um die native Unterstützung von:
 |   HomeMatic Extended Configurator   | Configurator | {7B8F83C6-E3BC-AC8C-3FFC-D81CAC96D93B} |
 
 ### 2. Changelog
+
+**Version 4.15:**
+
+**Neue Funktionen**
+
+* Neues Modul [HomeMatic Favoriten](Favorites/): liefert die Favoritenlisten der CCU mit allen Einträgen und den zugehörigen Symcon-Instanzen (`HM_GetFavorites`, `HM_GetFavoriteList`). Der HomeMatic Extended Configurator bietet es zum Anlegen an.
+
+**Geändertes Verhalten**
+
+* Alle Module: Die Modulnamen sind englisch, die deutschen Namen kommen aus der Übersetzung. Der HomeMatic Extended Configurator zeigt die Modulnamen in der Sprache der Konsole.
 
 **Version 4.14:**
 
@@ -240,8 +257,8 @@ Erweitert IPS um die native Unterstützung von:
 
 **Neue Module**
 
-* [HomeMatic Servicemeldungen](Servicemeldungen/): Die Servicemeldungen der CCU aller Schnittstellen (auch HmIP und Wired) als Kachel, mit Filter nach Art, Suche und Bestätigen. Ein CCU-Programm meldet Änderungen sofort über eine Taste der virtuellen Fernbedienung, das Modul legt es per Schaltfläche an.
-* [HomeMatic Funkpegel](Funkpegel/): Die Funkpegel aller BidCos-RF- und HmIP-Geräte in beide Richtungen als Kachel, mit Bewertung, Filter nach Schnittstelle und Gateway, Sortierung, Roaming, nicht mehr eingerichteten Gateways und Duty Cycle der Funkmodule.
+* [HomeMatic Servicemeldungen](ServiceMessages/): Die Servicemeldungen der CCU aller Schnittstellen (auch HmIP und Wired) als Kachel, mit Filter nach Art, Suche und Bestätigen. Ein CCU-Programm meldet Änderungen sofort über eine Taste der virtuellen Fernbedienung, das Modul legt es per Schaltfläche an.
+* [HomeMatic Funkpegel](RadioLevels/): Die Funkpegel aller BidCos-RF- und HmIP-Geräte in beide Richtungen als Kachel, mit Bewertung, Filter nach Schnittstelle und Gateway, Sortierung, Roaming, nicht mehr eingerichteten Gateways und Duty Cycle der Funkmodule.
 
 **Neue Funktionen und Aktionen**
 
@@ -365,7 +382,7 @@ Erweitert IPS um die native Unterstützung von:
 **Version 3.80:**  
 
 > [!IMPORTANT]
-> **HomeMatic Systemvariablen** wurde neu aufgebaut, vorhandene Instanzen werden beim Update übernommen (Details in der [README](Systemvariablen/#umstellung-von-version-378-und-älter)):
+> **HomeMatic Systemvariablen** wurde neu aufgebaut, vorhandene Instanzen werden beim Update übernommen (Details in der [README](SystemVariables/#umstellung-von-version-378-und-älter)):
 >
 > - Statt der Auslöser-Variable wird die Taste der virtuellen Fernbedienung eingestellt, die Systemvariablen werden in einer Liste gewählt. Vorhandene Statusvariablen sind dort angehakt.
 > - Das CCU-Programm einmal über die Schaltfläche `CCU-Programm anlegen oder aktualisieren` anlegen. Ein Programm nach der bisherigen Anleitung meldet nicht jede Änderung.
@@ -377,7 +394,7 @@ Erweitert IPS um die native Unterstützung von:
 
 **Neue Module**
 
-* [HomeMatic Alarmvariable](Alarmvariable/): eine Alarmvariable der CCU mit Zustand, erstem und letztem Alarm, Auslöser und Quittieren.  
+* [HomeMatic Alarmvariable](AlarmVariable/): eine Alarmvariable der CCU mit Zustand, erstem und letztem Alarm, Auslöser und Quittieren.  
 
 **Neue Funktionen und Aktionen**
 
@@ -639,7 +656,7 @@ HeatingGroup:
 
 ## 6. Spenden  
   
-  Die Library ist für die nicht kommerzielle Nutzung kostenlos, Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
+  Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
 
 [![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
 

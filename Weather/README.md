@@ -77,6 +77,8 @@ Existieren in IPS mehrere Homematic Sockets, so ist der auszuwählen, an welcher
 
 **Konfigurationsseite:**  
 
+![Konfiguration](imgs/config.png)  
+
 | Eigenschaft | Name     | Typ     | Standardwert | Beschreibung                                                                                    |
 | :---------- | :------- | :------ | :----------- | :---------------------------------------------------------------------------------------------- |
 | Adresse     | Address  | string  | (leer)       | Adresse des Wetterkanals mit Kanal 1, z.B. `0001D3C99C1234:1`.                                    |
@@ -189,7 +191,7 @@ Der vollständige Changelog der Library steht in der [Haupt-README](../README.md
 
 ### 2. Spenden
 
-Dieses Modul ist für die nicht kommerzielle Nutzung kostenlos, Schenkungen als Unterstützung für den Autor werden hier akzeptiert:
+Schenkungen als Unterstützung für den Autor werden hier akzeptiert:
 
   [![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)
 

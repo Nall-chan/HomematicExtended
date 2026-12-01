@@ -1,6 +1,7 @@
 {
     "translations": {
         "de": {
+            "HomeMatic Heating Device": "HomeMatic Heizkörperthermostat",
             "Address": "Adresse",
             "General": "Allgemein",
             "Changing the target temperature sets the mode to manual": "Verändern der Solltemperatur setzt Modus auf Manuell",
@@ -54,7 +55,7 @@
             "Device lock": "Gerätesperre",
             "Mode locked": "Modus gesperrt",
             "Too many temperatures on schedule. Crop to 31 actions.": "Zu viele Temperaturen im Zeitplan. Auf 31 Aktionen reduziert.",
-            "This module is free for non-commercial use,\r\nDonations in support of the author are accepted here:": "Dieses Modul ist für die nicht kommerzielle Nutzung kostenlos,\r\nSchenkungen als Unterstützung für den Autor werden hier akzeptiert:",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:",
             "Instance has no active parent instance!": "Keine aktive Parent Instanz!",
             "Error on %s": "Fehler bei %s",
             "Invalid response from CCU.": "Ungültige Antwort der CCU.",

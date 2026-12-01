@@ -1,0 +1,26 @@
+{
+    "translations": {
+        "de": {
+            "HomeMatic Programs": "HomeMatic Programme",
+            "read CCU": "CCU auslesen",
+            "Start": "Ausführen",
+            "Instance has no active parent instance!": "Keine aktive Parent Instanz!",
+            "Error on read all CCU-Programs.": "Fehler beim lesen aller CCU-Programme.",
+            "CCU-Program %s not found!'": "CCU-Programm %s nicht gefunden!",
+            "Error on start CCU-Program.": "Fehler beim starten des CCU-Programmes.",
+            "Error on read info of CCU-Program %s.": "Fehler beim lesen der Informationen des CCU-Programmes %s.",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:",
+            "Error on %s": "Fehler bei %s",
+            "Invalid response from CCU.": "Ungültige Antwort der CCU.",
+            "The CCU did not answer the HM-Script.": "Die CCU hat das HM-Script nicht beantwortet.",
+            "Invalid Ident.": "Ungültiger Ident.",
+            "Error on start program.": "Fehler beim Starten des Programmes.",
+            "CCU program %d does not exist.": "CCU-Programm %d existiert nicht.",
+            "Variables are created only for the selected programs. Deselecting a program immediately deletes its variable.": "Variablen werden nur für die gewählten Programme angelegt. Das Abwählen eines Programms löscht sofort dessen Variable.",
+            "Programs of the CCU": "Programme der CCU",
+            "Create": "Anlegen",
+            "Name": "Name",
+            "CCU ID": "CCU-ID"
+        }
+    }
+}

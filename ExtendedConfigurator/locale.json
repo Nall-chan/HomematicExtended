@@ -1,6 +1,19 @@
 {
     "translations": {
         "de": {
+            "HomeMatic Alarm Variable": "HomeMatic Alarmvariable",
+            "HomeMatic Radio Levels": "HomeMatic Funkpegel",
+            "HomeMatic Favorites": "HomeMatic Favoriten",
+            "HomeMatic Programs": "HomeMatic Programme",
+            "HomeMatic Service Messages": "HomeMatic Servicemeldungen",
+            "HomeMatic System Variables": "HomeMatic Systemvariablen",
+            "HomeMatic Climate Control Regulator": "HomeMatic Klimaregler",
+            "HomeMatic Heating Device": "HomeMatic Heizkörperthermostat",
+            "HomeMatic Heating Group": "HomeMatic Heizgruppe",
+            "HomeMatic IP Heating Group": "HomeMatic IP Heizgruppe",
+            "HomeMatic Weather": "HomeMatic Wetterstation",
+            "HomeMatic IP Weekly Program": "HomeMatic IP Wochenprogramm",
+            "HomeMatic Extended Configurator": "HomeMatic Extended Konfigurator",
             "Devices": "Geräte",
             "Address": "Adresse",
             "Type": "Typ",
@@ -13,7 +26,7 @@
             "RF interface (radio)": "RF-Interface (Funk)",
             "RF interface (HmIP)": "RF-Interface (HmIP)",
             "Instance has no active parent instance!": "Keine aktive Parent Instanz!",
-            "This module is free for non-commercial use,\r\nDonations in support of the author are accepted here:": "Dieses Modul ist für die nicht kommerzielle Nutzung kostenlos,\r\nSchenkungen als Unterstützung für den Autor werden hier akzeptiert:",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:",
             "Error on %s": "Fehler bei %s",
             "Invalid response from CCU.": "Ungültige Antwort der CCU.",
             "The CCU did not answer the HM-Script.": "Die CCU hat das HM-Script nicht beantwortet.",

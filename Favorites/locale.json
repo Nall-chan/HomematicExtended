@@ -1,0 +1,37 @@
+{
+    "translations": {
+        "de": {
+            "HomeMatic Favorites": "HomeMatic Favoriten",
+            "The favorite lists of the CCU are returned by HM_GetFavorites and HM_GetFavoriteList. This instance creates no variables.": "Die Favoritenlisten der CCU liefern HM_GetFavorites und HM_GetFavoriteList. Diese Instanz legt keine Variablen an.",
+            "Favorites of the CCU": "Favoriten der CCU",
+            "CCU users": "CCU-Benutzer",
+            "Type": "Art",
+            "Name": "Name",
+            "Address": "Adresse",
+            "Function": "Funktion",
+            "Symcon objects": "Symcon-Objekte",
+            "read CCU": "CCU auslesen",
+            "Channel": "Kanal",
+            "SystemVariable": "Systemvariable",
+            "AlarmVariable": "Alarmvariable",
+            "Program": "Programm",
+            "Separator": "Trennzeile",
+            "Operation": "Bedienung",
+            "Status": "Status",
+            "Favorite list %s does not exist.": "Favoritenliste %s existiert nicht.",
+            "Instance has no active parent instance!": "Keine aktive Parent Instanz!",
+            "Error on %s": "Fehler bei %s",
+            "Invalid response from CCU.": "Ungültige Antwort der CCU.",
+            "The CCU did not answer the HM-Script.": "Die CCU hat das HM-Script nicht beantwortet.",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:",
+            "IDs": "IDs",
+            "Close": "Schließen",
+            "Location": "Ort",
+            "Instance": "Instanz",
+            "Variable": "Variable",
+            "Symcon objects of this entry. Select an object to open it.": "Symcon-Objekte dieses Eintrags. Ein Objekt auswählen, um es zu öffnen.",
+            "Open object": "Objekt öffnen",
+            "ID": "ID"
+        }
+    }
+}

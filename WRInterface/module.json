@@ -3,9 +3,7 @@
     "name": "HomeMatic WR Interface",
     "type": 3,
     "vendor": "HomeMatic",
-    "aliases": [
-        "HomeMatic WR-Interface"
-    ],
+    "aliases": [],
     "parentRequirements": [
         "{75B6B237-A7B0-46B9-BBCE-8DF0CFE6FA52}"
     ],

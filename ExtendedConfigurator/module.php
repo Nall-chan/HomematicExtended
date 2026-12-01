@@ -225,6 +225,7 @@ class HomeMaticExtendedConfigurator extends HMBase
         $Form['actions'][0]['values'] = array_merge($Form['actions'][0]['values'], $this->GetConfigModuleInstances(\HMExtended\GUID::Systemvariablen, true));
         $Form['actions'][0]['values'] = array_merge($Form['actions'][0]['values'], $this->GetConfigModuleInstances(\HMExtended\GUID::Servicemeldungen, true));
         $Form['actions'][0]['values'] = array_merge($Form['actions'][0]['values'], $this->GetConfigModuleInstances(\HMExtended\GUID::Funkpegel, false));
+        $Form['actions'][0]['values'] = array_merge($Form['actions'][0]['values'], $this->GetConfigModuleInstances(\HMExtended\GUID::Favorites, false));
         $Form['actions'][0]['values'] = array_merge($Form['actions'][0]['values'], $this->GetConfigAlarms($this->LoadSystemVariables()));
         // Module mit Geräten auf mehreren Protokollen werden in einem Durchgang gelesen, damit Instanzen ohne Gerät nur einmal erscheinen.
         $RadioAndIp = [];
@@ -323,7 +324,7 @@ class HomeMaticExtendedConfigurator extends HMBase
                 'address'         => '',
                 'name'            => IPS_GetName($InstanceID),
                 'longname'        => IPS_GetName($InstanceID),
-                'type'            => IPS_GetModule($GUID)['ModuleName'],
+                'type'            => $this->Translate(IPS_GetModule($GUID)['ModuleName']),
                 'create'          => [
                     'moduleID'      => $GUID,
                     'location'      => [],
@@ -339,9 +340,9 @@ class HomeMaticExtendedConfigurator extends HMBase
             $Devices[] = [
                 'instanceID'      => 0,
                 'address'         => '',
-                'name'            => IPS_GetModule($GUID)['ModuleName'],
-                'longname'        => IPS_GetModule($GUID)['ModuleName'],
-                'type'            => IPS_GetModule($GUID)['ModuleName'],
+                'name'            => $this->Translate(IPS_GetModule($GUID)['ModuleName']),
+                'longname'        => $this->Translate(IPS_GetModule($GUID)['ModuleName']),
+                'type'            => $this->Translate(IPS_GetModule($GUID)['ModuleName']),
                 'create'          => [
                     'moduleID'      => $GUID,
                     'location'      => [],
@@ -604,7 +605,7 @@ class HomeMaticExtendedConfigurator extends HMBase
                 'address'    => ($WithKey && (\HMExtended\SystemVariables::ProtocolOfKey($Address) !== false)) ? $Address : '',
                 'name'       => IPS_GetName($InstanceID),
                 'longname'   => IPS_GetName($InstanceID),
-                'type'       => IPS_GetModule($GUID)['ModuleName'],
+                'type'       => $this->Translate(IPS_GetModule($GUID)['ModuleName']),
                 'create'     => $Create
             ];
         }
@@ -612,9 +613,9 @@ class HomeMaticExtendedConfigurator extends HMBase
             $Rows[] = [
                 'instanceID' => 0,
                 'address'    => '',
-                'name'       => IPS_GetModule($GUID)['ModuleName'],
-                'longname'   => IPS_GetModule($GUID)['ModuleName'],
-                'type'       => IPS_GetModule($GUID)['ModuleName'],
+                'name'       => $this->Translate(IPS_GetModule($GUID)['ModuleName']),
+                'longname'   => $this->Translate(IPS_GetModule($GUID)['ModuleName']),
+                'type'       => $this->Translate(IPS_GetModule($GUID)['ModuleName']),
                 'create'     => $Create
             ];
         }
@@ -632,7 +633,7 @@ class HomeMaticExtendedConfigurator extends HMBase
     {
         $GUID = \HMExtended\GUID::Alarmvariable;
         $Instances = $this->GetInstanceList($GUID, \HMExtended\Device\Property::AlarmID);
-        $Type = IPS_GetModule($GUID)['ModuleName'];
+        $Type = $this->Translate(IPS_GetModule($GUID)['ModuleName']);
         $Rows = [];
         foreach ($SystemVariables as $Id => $Variable) {
             if (!\HMExtended\SystemVariables::IsAlarm($Variable)) {

@@ -1,0 +1,16 @@
+{
+    "id": "{46B08568-F8FC-4899-9C63-1CBEC6748590}",
+    "name": "HomeMatic Favorites",
+    "type": 3,
+    "vendor": "HomeMatic",
+    "aliases": [],
+    "parentRequirements": [
+        "{F4D2A45B-D513-3507-871B-36F01309D885}"
+    ],
+    "childRequirements": [],
+    "implemented": [
+        "{9DF5B43F-171B-A8C2-D82E-C594FF6AF0C7}"
+    ],
+    "prefix": "HM",
+    "url": "https://github.com/Nall-chan/HomematicExtended/blob/master/Favorites/README.md"
+}

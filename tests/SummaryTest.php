@@ -6,7 +6,8 @@ include_once __DIR__ . '/HomematicModuleTestCase.php';
 require_once __DIR__ . '/../ExtendedConfigurator/module.php';
 require_once __DIR__ . '/../RFInterfaceSplitter/module.php';
 require_once __DIR__ . '/../HomeMaticScript/module.php';
-require_once __DIR__ . '/../Programme/module.php';
+require_once __DIR__ . '/../Programs/module.php';
+require_once __DIR__ . '/../Favorites/module.php';
 require_once __DIR__ . '/../WRInterface/module.php';
 require_once __DIR__ . '/../ePaperStatusAnzeige/module.php';
 
@@ -31,7 +32,8 @@ class SummaryTest extends HomematicModuleTestCase
             'ExtendedConfigurator' => [HomeMaticExtendedConfigurator::class, \HMExtended\GUID::ExtendedConfigurator, 'HMEC', MODULETYPE_CONFIGURATOR],
             'RFInterfaceSplitter'  => [HomeMaticRFInterfaceSplitter::class, \HMExtended\GUID::RF_Interface_Splitter, 'HMRS', MODULETYPE_SPLITTER],
             'HomeMaticScript'      => [HomeMaticRemoteScript::class, \HMExtended\GUID::RemoteScript, 'HMRS', MODULETYPE_DEVICE],
-            'Programme'            => [HomeMaticProgramme::class, \HMExtended\GUID::Programme, 'HMPR', MODULETYPE_DEVICE],
+            'Programme'            => [HomeMaticPrograms::class, \HMExtended\GUID::Programme, 'HMPR', MODULETYPE_DEVICE],
+            'Favorites'            => [HomeMaticFavorites::class, \HMExtended\GUID::Favorites, 'HMFA', MODULETYPE_DEVICE],
             'WRInterface'          => [HomeMaticWRInterface::class, \HMExtended\GUID::WR_Interface, 'HMWR', MODULETYPE_DEVICE]
         ];
     }

@@ -1,0 +1,16 @@
+{
+    "id": "{A5010577-C443-4A85-ABF2-3F2D6CDD2465}",
+    "name": "HomeMatic Programs",
+    "type": 3,
+    "vendor": "HomeMatic",
+    "aliases": [],
+    "parentRequirements": [
+        "{F4D2A45B-D513-3507-871B-36F01309D885}"
+    ],
+    "childRequirements": [],
+    "implemented": [
+        "{9DF5B43F-171B-A8C2-D82E-C594FF6AF0C7}"
+    ],
+    "prefix": "HM",
+    "url": "https://github.com/Nall-chan/HomematicExtended/blob/master/Programs/README.md"
+}

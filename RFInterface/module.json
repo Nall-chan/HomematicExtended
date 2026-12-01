@@ -3,9 +3,7 @@
     "name": "HomeMatic RF Interface",
     "type": 3,
     "vendor": "HomeMatic",
-    "aliases": [
-        "HomeMatic RF-Interface"
-    ],
+    "aliases": [],
     "parentRequirements": [
         "{2F910A05-3607-4070-A6FF-53539E5D3BBB}"
     ],

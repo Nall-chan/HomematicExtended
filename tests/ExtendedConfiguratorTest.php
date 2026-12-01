@@ -53,7 +53,7 @@ class ExtendedConfiguratorTest extends HomematicModuleTestCase
     {
         parent::setUp();
         $this->IoId = $this->createFakeIo();
-        foreach ([[\HMExtended\GUID::Programme, 'ConfiguratorTestProgramme', 'CTPR'], [\HMExtended\GUID::RemoteScript, 'ConfiguratorTestScript', 'CTRS'], [\HMExtended\GUID::WR_Interface, 'ConfiguratorTestScript', 'CTWR'], [\HMExtended\GUID::HeatingGroup, 'ConfiguratorTestScript', 'CTHG'], [\HMExtended\GUID::HeatingGroupHmIP, 'ConfiguratorTestScript', 'CTHI'], [\HMExtended\GUID::Systemvariablen, 'ConfiguratorTestScript', 'CTSV'], [\HMExtended\GUID::Alarmvariable, 'ConfiguratorTestAlarm', 'CTAV'], [\HMExtended\GUID::Servicemeldungen, 'ConfiguratorTestScript', 'CTSM'], [\HMExtended\GUID::Funkpegel, 'ConfiguratorTestScript', 'CTFP']] as [$Guid, $Name, $Prefix]) {
+        foreach ([[\HMExtended\GUID::Programme, 'ConfiguratorTestProgramme', 'CTPR'], [\HMExtended\GUID::RemoteScript, 'ConfiguratorTestScript', 'CTRS'], [\HMExtended\GUID::WR_Interface, 'ConfiguratorTestScript', 'CTWR'], [\HMExtended\GUID::HeatingGroup, 'ConfiguratorTestScript', 'CTHG'], [\HMExtended\GUID::HeatingGroupHmIP, 'ConfiguratorTestScript', 'CTHI'], [\HMExtended\GUID::Systemvariablen, 'ConfiguratorTestScript', 'CTSV'], [\HMExtended\GUID::Alarmvariable, 'ConfiguratorTestAlarm', 'CTAV'], [\HMExtended\GUID::Servicemeldungen, 'ConfiguratorTestScript', 'CTSM'], [\HMExtended\GUID::Funkpegel, 'ConfiguratorTestScript', 'CTFP'], [\HMExtended\GUID::Favorites, 'ConfiguratorTestScript', 'CTFA']] as [$Guid, $Name, $Prefix]) {
             $this->registerTestModule($Name, $Guid, MODULETYPE_DEVICE, $Prefix, [
                 'parentRequirements' => [\HMExtended\GUID::SendRpcToIO, \HMExtended\GUID::SendScriptToIO],
                 'implemented'        => [self::DeviceDataFlow]
@@ -153,6 +153,8 @@ class ExtendedConfiguratorTest extends HomematicModuleTestCase
         $Levels = $Rows[array_search(\HMExtended\GUID::Funkpegel, $Created)];
         $this->assertSame(['Protocol' => 0], $Levels['create']['configuration']);
         $this->assertSame('', $Levels['address']);
+        $this->assertContains(\HMExtended\GUID::Favorites, $Created);
+        $this->assertSame(['Protocol' => 0], $Rows[array_search(\HMExtended\GUID::Favorites, $Created)]['create']['configuration']);
     }
 
     public function testExistingInstanceIsMatchedByDeviceAddress(): void

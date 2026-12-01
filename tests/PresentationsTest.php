@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 include_once __DIR__ . '/HomematicModuleTestCase.php';
 
-require_once __DIR__ . '/../Systemvariablen/module.php';
-require_once __DIR__ . '/../Alarmvariable/module.php';
+require_once __DIR__ . '/../SystemVariables/module.php';
+require_once __DIR__ . '/../AlarmVariable/module.php';
 
 /**
  * Prüft alle Darstellungen der Module Systemvariablen und Alarmvariable gegen die Parameterlisten aus IPS_GetPresentation (presentations.json):
@@ -44,7 +44,7 @@ class PresentationsTest extends HomematicModuleTestCase
     public function testAlarmPresentations(): void
     {
         $IoId = $this->createFakeIo();
-        $Id = $this->createDevice(HomeMaticAlarmvariable::class, \HMExtended\GUID::Alarmvariable, 'HMAV', $IoId);
+        $Id = $this->createDevice(HomeMaticAlarmVariable::class, \HMExtended\GUID::Alarmvariable, 'HMAV', $IoId);
         IPS_SetProperty($Id, \HMExtended\Device\Property::AlarmID, 1253);
         // Ausgelöster Alarm, damit auch die Variablen des Auslösers angelegt werden.
         FakeHomematicIO::$ScriptResponse = "@@2026-10-28 08:20:13\r\ntrue\t2026-10-28 08:00:01\t2026-10-28 07:59:00\t2026-10-28 08:00:00\tFlur\tFlur\tx\r\n" . self::Xml;
@@ -127,7 +127,7 @@ class PresentationsTest extends HomematicModuleTestCase
                 }
             }
         }
-        $Translations = json_decode(file_get_contents(__DIR__ . '/../Programme/locale.json'), true)['translations']['de'];
+        $Translations = json_decode(file_get_contents(__DIR__ . '/../Programs/locale.json'), true)['translations']['de'];
         $this->assertArrayHasKey('Start', $Translations);
     }
 

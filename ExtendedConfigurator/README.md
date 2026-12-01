@@ -78,17 +78,18 @@ Die Instanz besitzt keine einstellbaren Eigenschaften, die Liste der Geräte wir
 | Heizgruppe `HM-CC-VG-1`               | [HomeMatic Heating Group](../HeatingGroup/)                              | Gruppen       | Gruppe (`INT…`)                      |
 | HmIP Heizgruppe                       | [HomeMatic IP Heating Group](../HeatingGroupHmIP/)                       | Gruppen       | Gruppe (`INT…`)                      |
 | Wired-Interface                       | [HomeMatic WR-Interface](../WRInterface/)                                | Wired         | feste Adresse                        |
-| Programme der CCU                     | [HomeMatic Programme](../Programme/)                                     | alle          | feste Adresse                        |
+| Programme der CCU                     | [HomeMatic Programme](../Programs/)                                     | alle          | feste Adresse                        |
 | Ausführen von HM-Scripten             | [HomeMatic RemoteScript](../HomeMaticScript/)                            | alle          | feste Adresse                        |
-| Systemvariablen der CCU               | [HomeMatic Systemvariablen](../Systemvariablen/)                         | alle          | Instanzen des Moduls                 |
-| Servicemeldungen der CCU              | [HomeMatic Servicemeldungen](../Servicemeldungen/)                       | alle          | Instanzen des Moduls                 |
-| Funkpegel der Funkgeräte              | [HomeMatic Funkpegel](../Funkpegel/)                                     | Funk, HmIP    | Instanzen des Moduls                 |
-| Alarmvariablen der CCU                | [HomeMatic Alarmvariable](../Alarmvariable/)                             | alle          | ID der Alarmvariable                 |
+| Systemvariablen der CCU               | [HomeMatic Systemvariablen](../SystemVariables/)                         | alle          | Instanzen des Moduls                 |
+| Servicemeldungen der CCU              | [HomeMatic Servicemeldungen](../ServiceMessages/)                       | alle          | Instanzen des Moduls                 |
+| Funkpegel der Funkgeräte              | [HomeMatic Funkpegel](../RadioLevels/)                                     | Funk, HmIP    | Instanzen des Moduls                 |
+| Favoritenlisten der CCU               | [HomeMatic Favoriten](../Favorites/)                                       | alle          | Instanzen des Moduls                 |
+| Alarmvariablen der CCU                | [HomeMatic Alarmvariable](../AlarmVariable/)                             | alle          | ID der Alarmvariable                 |
 | RF-Interfaces (Gateways)              | [HomeMatic RF-Interface](../RFInterface/)                                | Funk, HmIP    | Adresse des Interfaces               |
 
 Die Zeilen für Programme, RemoteScript und WR-Interface stehen für das jeweilige Modul und sind nicht an ein Gerät gebunden. Ist ein Wired-Gateway eingerichtet (`/etc/config/hs485d.conf`), zeigt die Zeile des WR-Interface dessen Seriennummer, Typ und IP-Adresse. Das WR-Interface bleibt eine Instanz je CCU.  
 
-Für die Systemvariablen, die Servicemeldungen und die Funkpegel zeigt der Konfigurator die vorhandenen Instanzen bzw. eine Zeile zum Anlegen. Die Systemvariablen und die Taste der virtuellen Fernbedienung werden in der Instanz gewählt, die Spalte `Adresse` zeigt die eingetragene Taste. Für jede Alarmvariable der CCU gibt es eine Zeile, die Instanz erhält die ID der Alarmvariable. Die Spalte `Adresse` zeigt den Namen der Alarmvariable auf der CCU (die Instanz kann anders heißen), interne Alarmvariablen wie die `WatchDog: …`-Alarme von RaspberryMatic sind im Typ mit `(intern)` gekennzeichnet. Instanzen, deren Alarmvariable auf der CCU fehlt, erscheinen mit einem Hinweis.  
+Für die Systemvariablen, die Servicemeldungen, die Funkpegel und die Favoriten zeigt der Konfigurator die vorhandenen Instanzen bzw. eine Zeile zum Anlegen. Die Systemvariablen und die Taste der virtuellen Fernbedienung werden in der Instanz gewählt, die Spalte `Adresse` zeigt die eingetragene Taste. Für jede Alarmvariable der CCU gibt es eine Zeile, die Instanz erhält die ID der Alarmvariable. Die Spalte `Adresse` zeigt den Namen der Alarmvariable auf der CCU (die Instanz kann anders heißen), interne Alarmvariablen wie die `WatchDog: …`-Alarme von RaspberryMatic sind im Typ mit `(intern)` gekennzeichnet. Instanzen, deren Alarmvariable auf der CCU fehlt, erscheinen mit einem Hinweis.  
 
 ### Hinweise in der Liste
 
@@ -128,6 +129,11 @@ Die Instanz besitzt keine Statusvariablen und keine speziellen Aktionen.
 
 Der vollständige Changelog der Library steht in der [Haupt-README](../README.md#2-changelog).  
 
+**Version 4.15:**
+
+- Neue Zeile für die Favoriten (`HomeMatic Favoriten`).  
+- Die Modulnamen in den Spalten Name und Typ erscheinen in der Sprache der Konsole.  
+
 **Version 4.10:**
 
 - Neue Zeilen für die Servicemeldungen (`HomeMatic Servicemeldungen`) und die Funkpegel (`HomeMatic Funkpegel`).  
@@ -158,7 +164,7 @@ Der vollständige Changelog der Library steht in der [Haupt-README](../README.md
 
 ### 2. Spenden
 
-Dieses Modul ist für die nicht kommerzielle Nutzung kostenlos, Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
+Schenkungen als Unterstützung für den Autor werden hier akzeptiert:  
 
   [![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://paypal.me/Nall4chan)  
 

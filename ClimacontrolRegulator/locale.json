@@ -1,6 +1,7 @@
 {
     "translations": {
         "de": {
+            "HomeMatic Climate Control Regulator": "HomeMatic Klimaregler",
             "Address": "Adresse",
             "General": "Allgemein",
             "Changing the target temperature sets the mode to manual": "Verändern der Solltemperatur setzt Modus auf Manuell",
@@ -41,7 +42,7 @@
             "Time cannot be in the past": "Zeitpunkt kann nicht in der Vergangenheit liegen",
             "Time too far in the future": "Zeitpunkt zu weit in der Zukunft",
             "Too many temperatures on schedule. Crop to 31 actions.": "Zu viele Temperaturen im Zeitplan. Auf 31 Aktionen reduziert.",
-            "This module is free for non-commercial use,\r\nDonations in support of the author are accepted here:": "Dieses Modul ist für die nicht kommerzielle Nutzung kostenlos,\r\nSchenkungen als Unterstützung für den Autor werden hier akzeptiert:",
+            "Donations in support of the author are accepted here:": "Schenkungen als Unterstützung für den Autor werden hier akzeptiert:",
             "Instance has no active parent instance!": "Keine aktive Parent Instanz!",
             "Error on %s": "Fehler bei %s",
             "Invalid response from CCU.": "Ungültige Antwort der CCU.",
