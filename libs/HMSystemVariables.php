@@ -19,7 +19,7 @@ namespace HMExtended
      * Erzeugt die HM-Scripte für Systemvariablen, Alarmvariablen und das CCU-Programm und zerlegt deren Ausgaben (ohne Abhängigkeit zu Symcon).
      *
      * Alle Scripte geben Tabellen aus: eine Zeile je Objekt, Spalten mit Tabulator getrennt. Texte der CCU werden maskiert
-     * (`\\`, `\t`, `\r`, `\n`), damit Tabulatoren und Zeilenumbrüche die Tabelle nicht zerstören. Zeilen mit `@@` am Anfang
+     * (`%25`, `%09`, `%0D`, `%0A`), damit Tabulatoren und Zeilenumbrüche die Tabelle nicht zerstören. Zeilen mit `@@` am Anfang
      * enthalten Kopfdaten (z.B. die Uhrzeit der CCU oder die ID des angelegten Programms).
      *
      * Erkenntnisse von der CCU (live geprüft, siehe STATUS-Archiv):
@@ -699,24 +699,24 @@ namespace HMExtended
         }
 
         /**
-         * Maskiert Backslash, Tabulator und Zeilenumbrüche des Ergebnisses eines HM-Script-Ausdrucks.
+         * Maskiert Prozentzeichen, Tabulator und Zeilenumbrüche des Ergebnisses eines HM-Script-Ausdrucks in Prozent-Schreibweise.
+         *
+         * Die Ersetzungen enthalten bewusst keinen Backslash: Die ReGa der eQ-3-Firmware (R1.00.0388.0217, Forum #814 ff.)
+         * verwirft das ganze Script als Syntaxfehler, sobald ein Literal `"\\"` enthält; `"\t"` versteht sie.
          *
          * @param string $Expression HM-Script-Ausdruck, der einen Text liefert.
          */
         public static function Escape(string $Expression): string
         {
-            return $Expression . '.Replace("\\\\", "\\\\\\\\").Replace("\t", "\\\\t").Replace("\r", "\\\\r").Replace("\n", "\\\\n")';
+            return $Expression . '.Replace("%", "%25").Replace("\t", "%09").Replace("\r", "%0D").Replace("\n", "%0A")';
         }
 
         /**
-         * Hebt die Maskierung von Escape() auf.
+         * Hebt die Maskierung von Escape() auf (ein Durchlauf, daher bleibt z.B. ein maskiertes `%2509` der Text `%09`).
          */
         public static function Unescape(string $Text): string
         {
-            return preg_replace_callback('/\\\\([\\\\trn])/', function ($Match)
-            {
-                return ['\\' => '\\', 't' => "\t", 'r' => "\r", 'n' => "\n"][$Match[1]];
-            }, $Text);
+            return strtr($Text, ['%25' => '%', '%09' => "\t", '%0D' => "\r", '%0A' => "\n"]);
         }
 
         /**

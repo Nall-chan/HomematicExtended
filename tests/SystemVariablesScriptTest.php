@@ -16,7 +16,7 @@ class SystemVariablesScriptTest extends TestCase
 {
     private const ListOutput = "40\tAlarmmeldungen\t1089\t16\t0\ttrue\t65535\t\t0\t65000\t0\t1\t\r\n" .
         "950\tAnwesenheit\t1089\t2\t2\tfalse\t65535\t\t\t\tabwesend\tanwesend\t\r\n" .
-        "27598\tDutyCycle\t1089\t4\t0\tfalse\t65535\t%\t-1\t100\t0\t1\t\r\n" .
+        "27598\tDutyCycle\t1089\t4\t0\tfalse\t65535\t%25\t-1\t100\t0\t1\t\r\n" .
         "1253\tExt. Alarm Haus\t2113\t2\t6\tfalse\t65535\t\t\t\tnicht ausgelöst\tausgelöst\t\r\n" .
         "12829\tKellertreppe Licht manuell\t1089\t2\t2\tfalse\t5555\t\t\t\tautomatik\tmanuell\t\r\n" .
         "2514\tRegen gestern\t1089\t4\t0\tfalse\t65535\tmm\t0.000000\t1000.000000\t1\t1\t\r\n" .
@@ -26,12 +26,12 @@ class SystemVariablesScriptTest extends TestCase
         "27852\tWatchDog: chronyd-highoffset\t2113\t2\t6\ttrue\t65535\t\t\t\tnicht ausgelöst\tausgelöst\t\r\n" .
         "1987\tZeitPRG\t1089\t2\t2\tfalse\t65535\t\t\t\tTag\tNacht\t\r\n" .
         "3000\tModus\t1089\t16\t29\tfalse\t65535\t\t0\t2\t0\t1\tAus;Tag; Nacht\r\n" .
-        "3001\tMehrzeilig\\tmit Tab\t1089\t20\t11\tfalse\t65535\t\t\t\t1\t1\t\r\n";
+        "3001\tMehrzeilig%09mit Tab\\ und %2509\t1089\t20\t11\tfalse\t65535\t\t\t\t1\t1\t\r\n";
 
     private const ReadOutput = "@@2026-10-28 08:19:58\r\n" .
         "27598\t4\t2026-10-28 08:19:01\t9.000000\r\n" .
         "41\t16\t2026-10-28 08:19:52\t10\r\n" .
-        "14901\t20\t2026-10-28 08:02:35\tGerät:BWM Flur:0 - Objekt: AL-HEQ0000002:0.STICKY_UNREACH\\nZeile 2\\t\\\\ Ende\r\n" .
+        "14901\t20\t2026-10-28 08:02:35\tGerät:BWM Flur:0 - Objekt: AL-HEQ0000002:0.STICKY_UNREACH%0AZeile 2%09\\ 100%25 Ende\r\n" .
         "29612\t2\t2026-10-28 08:10:24\ttrue\r\n" .
         "99999\t-\r\n";
 
@@ -58,7 +58,7 @@ class SystemVariablesScriptTest extends TestCase
         $this->assertTrue($List[40]['Internal']);
         $this->assertSame(5555, $List[12829]['Channel']);
         $this->assertSame('Aus;Tag; Nacht', $List[3000]['List']);
-        $this->assertSame("Mehrzeilig\tmit Tab", $List[3001]['Name']);
+        $this->assertSame("Mehrzeilig\tmit Tab\\ und %09", $List[3001]['Name']);
     }
 
     public function testSupportedVariablesExcludeAlarmsAndCounters(): void
@@ -81,7 +81,7 @@ class SystemVariablesScriptTest extends TestCase
         $this->assertSame(10, $Result['Values'][41]['Value']);
         $this->assertTrue($Result['Values'][29612]['Value']);
         $this->assertSame('2026-10-28 08:10:24', $Result['Values'][29612]['Timestamp']);
-        $this->assertSame("Gerät:BWM Flur:0 - Objekt: AL-HEQ0000002:0.STICKY_UNREACH\nZeile 2\t\\ Ende", $Result['Values'][14901]['Value']);
+        $this->assertSame("Gerät:BWM Flur:0 - Objekt: AL-HEQ0000002:0.STICKY_UNREACH\nZeile 2\t\\ 100% Ende", $Result['Values'][14901]['Value']);
     }
 
     public function testReadScriptContainsIdsAndSince(): void
@@ -90,8 +90,19 @@ class SystemVariablesScriptTest extends TestCase
         $this->assertStringContainsString('foreach (sId, "950\t27598")', $Script);
         $this->assertStringContainsString('string sSince = "2026-10-28 08:00:00";', $Script);
         $this->assertStringContainsString('if (sTs >= sSince)', $Script);
-        $this->assertStringContainsString('o.Value().ToString().Replace("\\\\", "\\\\\\\\").Replace("\t", "\\\\t")', $Script);
+        $this->assertStringContainsString('o.Value().ToString().Replace("%", "%25").Replace("\t", "%09")', $Script);
         $this->assertStringContainsString('string sSince = "";', SystemVariables::ReadScript([1]));
+    }
+
+    public function testEscapeUsesNoBackslashLiteral(): void
+    {
+        // Die ReGa der eQ-3-Firmware (R1.00.0388.0217) verwirft ein Script mit dem Literal "\\" komplett (Forum #814 ff.).
+        $this->assertStringNotContainsString('\\\\', SystemVariables::Escape('o.Name()'));
+        $this->assertStringNotContainsString('\\\\', SystemVariables::ListScript());
+        $this->assertStringNotContainsString('\\\\', SystemVariables::ReadScript([1]));
+        $Text = "a%b\tc\r\nd\\%09";
+        $Escaped = strtr($Text, ['%' => '%25', "\t" => '%09', "\r" => '%0D', "\n" => '%0A']);
+        $this->assertSame($Text, SystemVariables::Unescape($Escaped));
     }
 
     public function testListScriptUsesAllIds(): void

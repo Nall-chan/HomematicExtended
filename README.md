@@ -207,6 +207,12 @@ Erweitert IPS um die native Unterstützung von:
 
 ### 2. Changelog
 
+**Version 4.14:**
+
+**Fehlerbehebungen**
+
+* HomeMatic Systemvariablen, HomeMatic Alarmvariable, HomeMatic Servicemeldungen, HomeMatic Funkpegel und HomeMatic Extended Configurator: Auf CCUs mit der Original-Firmware von eQ-3 (ReGa `R1.00.0388.0217`) lief seit Version 3.80 kein HM-Script dieser Module. Die CCU verwarf jedes Script mit einem Syntaxfehler, ohne Fehlermeldung. Alle Systemvariablen standen dadurch auf „fehlt“, Servicemeldungen und Funkpegel blieben leer, und der Konfigurator zeigte keine Systemvariablen und Alarme.
+
 **Version 4.13:**
 
 **Geändertes Verhalten**
