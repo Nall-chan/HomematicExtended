@@ -37,7 +37,7 @@ class FavoritesTest extends HomematicModuleTestCase
 {
     private const Output = "U\t1004\tAdmin\t5700\r\nU\t1611\tAnna\t5700\r\nU\t1004\tAdmin\t5699\r\n" .
         "L\t5700\ttrue\tHeizung\r\n" .
-        "E\t5700\t25388\tCHANNEL\tINT0000006:1\ttrue\tDiele Heizgruppe\r\n" .
+        "E\t5700\t25388\tCHANNEL\tINT0000006:1\ttrue\tDiele Heizgruppe\tHmIP-HEATING\r\n" .
         "E\t5700\t950\tVARDP\t\ttrue\tAnwesenheit\r\n" .
         "E\t5700\t951\tVARDP\t\tfalse\tOhne Instanz\r\n" .
         "L\t30406\ttrue\tHeizung\r\n" .
@@ -78,7 +78,7 @@ class FavoritesTest extends HomematicModuleTestCase
         // Gleiche Adresse an einem anderen Socket (zweite CCU) gehört nicht dazu.
         $this->hmDevice('INT0000006:1', IPS_CreateInstance(\HMExtended\GUID::HmIO));
         $Entry = $this->favorites()->GetFavoriteList('Heizung')[0];
-        $this->assertSame(['Type' => 'Channel', 'CCUID' => 25388, 'Name' => 'Diele Heizgruppe', 'Address' => 'INT0000006:1', 'Operable' => false, 'ObjectIDs' => [$Device]], $Entry);
+        $this->assertSame(['Type' => 'Channel', 'CCUID' => 25388, 'Name' => 'Diele Heizgruppe', 'Address' => 'INT0000006:1', 'DeviceType' => 'HmIP-HEATING', 'Operable' => false, 'ObjectIDs' => [$Device]], $Entry);
     }
 
     public function testChannelFallsBackToInstanceWithDeviceAddress(): void

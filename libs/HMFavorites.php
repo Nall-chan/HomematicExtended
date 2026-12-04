@@ -10,7 +10,7 @@ declare(strict_types=1);
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2015-2026 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
- * @version       4.15
+ * @version       4.16
  */
 
 namespace HMExtended
@@ -71,7 +71,7 @@ namespace HMExtended
         public static function ListScript(): string
         {
             return
-                'string sL; string sE; string sC; string sA; object oL; object oE; object oU;' . PHP_EOL .
+                'string sL; string sE; string sC; string sA; string sT; object oL; object oE; object oU; object oD;' . PHP_EOL .
                 'foreach (sL, dom.GetObject(ID_FAVORITES).EnumIDs()) {' . PHP_EOL .
                 ' oL = dom.GetObject(sL);' . PHP_EOL .
                 ' if (oL) {' . PHP_EOL .
@@ -84,9 +84,13 @@ namespace HMExtended
                 '   foreach (sE, oL.EnumIDs()) {' . PHP_EOL .
                 '    oE = dom.GetObject(sE);' . PHP_EOL .
                 '    if (oE) {' . PHP_EOL .
-                '     sA = "";' . PHP_EOL .
-                '     if (oE.TypeName() == "CHANNEL") { sA = oE.Address(); }' . PHP_EOL .
-                '     WriteLine("E\t" # sL # "\t" # sE # "\t" # oE.TypeName() # "\t" # sA # "\t" # (sC.Find("\t" # sE # "\t") >= 0) # "\t" # ' . SystemVariables::Escape('oE.Name()') . ');' . PHP_EOL .
+                '     sA = ""; sT = "";' . PHP_EOL .
+                '     if (oE.TypeName() == "CHANNEL") {' . PHP_EOL .
+                '      sA = oE.Address();' . PHP_EOL .
+                '      oD = dom.GetObject(oE.Device());' . PHP_EOL .
+                '      if (oD) { sT = oD.HssType(); }' . PHP_EOL .
+                '     }' . PHP_EOL .
+                '     WriteLine("E\t" # sL # "\t" # sE # "\t" # oE.TypeName() # "\t" # sA # "\t" # (sC.Find("\t" # sE # "\t") >= 0) # "\t" # ' . SystemVariables::Escape('oE.Name()') . ' # "\t" # sT);' . PHP_EOL .
                 '    }' . PHP_EOL .
                 '   }' . PHP_EOL .
                 '  }' . PHP_EOL .
@@ -98,7 +102,7 @@ namespace HMExtended
          * Zerlegt die Ausgabe von ListScript().
          *
          * @return array[] Listen-ID => ['Name' => string, 'Visible' => bool, 'Users' => [Benutzer-ID => Name],
-         *                 'Entries' => [['ID' => int, 'Type' => string, 'Address' => string, 'StatusOnly' => bool, 'Name' => string]]]
+         *                 'Entries' => [['ID' => int, 'Type' => string, 'Address' => string, 'StatusOnly' => bool, 'Name' => string, 'DeviceType' => string]]]
          */
         public static function ParseList(string $Output): array
         {
@@ -119,7 +123,8 @@ namespace HMExtended
                                 'Type'       => $Row[3],
                                 'Address'    => $Row[4],
                                 'StatusOnly' => ($Row[5] === 'true'),
-                                'Name'       => SystemVariables::Unescape($Row[6])
+                                'Name'       => SystemVariables::Unescape($Row[6]),
+                                'DeviceType' => $Row[7] ?? ''
                             ];
                         }
                         break;
@@ -143,8 +148,8 @@ namespace HMExtended
          * Baut aus ParseList() die Rückgabe der Instanz-Funktionen: Listen nach Namen, Einträge in der Reihenfolge der CCU.
          * Nur Listen mit mindestens einem CCU-Benutzer (siehe Klassenbeschreibung).
          *
-         * @return array[] Name => ['CCUID' => int, 'Users' => string[], 'Entries' => [['Type', 'CCUID', 'Name', 'Address',
-         *                 'Operable']]]; `InstanceIDs` und `VariableID` ergänzt das Modul.
+         * @return array[] Name => ['CCUID' => int, 'Users' => string[], 'Entries' => [['Type', 'CCUID', 'Name', 'Address', 'DeviceType',
+         *                 'Operable']]]; `ObjectIDs` ergänzt das Modul.
          */
         public static function Build(array $Lists): array
         {
@@ -156,11 +161,12 @@ namespace HMExtended
                 $Entries = [];
                 foreach ($List['Entries'] as $Entry) {
                     $Entries[] = [
-                        'Type'      => self::EntryType($Entry['Type'], $Entry['Name']),
-                        'CCUID'     => $Entry['ID'],
-                        'Name'      => $Entry['Name'],
-                        'Address'   => $Entry['Address'],
-                        'Operable'  => !$Entry['StatusOnly']
+                        'Type'       => self::EntryType($Entry['Type'], $Entry['Name']),
+                        'CCUID'      => $Entry['ID'],
+                        'Name'       => $Entry['Name'],
+                        'Address'    => $Entry['Address'],
+                        'DeviceType' => $Entry['DeviceType'],
+                        'Operable'   => !$Entry['StatusOnly']
                     ];
                 }
                 $Result[$List['Name']] = ['CCUID' => $ListId, 'Users' => array_values($List['Users']), 'Entries' => $Entries];

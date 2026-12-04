@@ -11,7 +11,7 @@ declare(strict_types=1);
  * @copyright     2015-2026 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
- * @version       4.15
+ * @version       4.16
  */
 require_once __DIR__ . '/../libs/HMBase.php';  // HMBase Klasse
 require_once __DIR__ . '/../libs/HMSystemVariables.php';  // Escape/Unescape der Texte im HM-Script
@@ -274,6 +274,7 @@ class HomeMaticFavorites extends HMBase
                 'Users'    => implode(', ', $List['Users']),
                 'Type'     => '',
                 'Address'  => '',
+                'Device'   => '',
                 'Function' => '',
                 'Objects'  => '',
                 'IDs'      => '[]',
@@ -287,6 +288,7 @@ class HomeMaticFavorites extends HMBase
                     'Users'    => '',
                     'Type'     => $this->Translate($Entry['Type']),
                     'Address'  => $Entry['Address'],
+                    'Device'   => $Entry['DeviceType'],
                     'Function' => ($Entry['Type'] === \HMExtended\Favorites::TypeSeparator) ? '' : $this->Translate($Entry['Operable'] ? 'Operation' : 'Status'),
                     'Objects'  => implode(', ', array_map('IPS_GetName', $Entry['ObjectIDs'])),
                     'IDs'      => json_encode($Entry['ObjectIDs'])

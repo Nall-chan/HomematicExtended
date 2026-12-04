@@ -24,15 +24,15 @@ class FavoritesScriptTest extends TestCase
         "E\t5700\t950\tVARDP\t\ttrue\tAnwesenheit\r\n" .
         "L\t30406\ttrue\tHeizung\r\n" .
         "L\t1439\ttrue\tLicht\r\n" .
-        "E\t1439\t5549\tCHANNEL\tIEQ0000001:1\tfalse\tGardrobe Licht\r\n" .
-        "E\t1439\t5555\tCHANNEL\tIEQ0000001:2\tfalse\tKellertreppe Licht\r\n" .
+        "E\t1439\t5549\tCHANNEL\tIEQ0000001:1\tfalse\tGardrobe Licht\tHM-LC-Sw4-DR\r\n" .
+        "E\t1439\t5555\tCHANNEL\tIEQ0000001:2\tfalse\tKellertreppe Licht\tHM-LC-Sw4-DR\r\n" .
         "L\t202\tfalse\tPC\r\n" .
         "E\t202\t1439\tFAVORITE\t\tfalse\tLicht\r\n" .
         "E\t202\t5699\tFAVORITE\t\tfalse\tVerschluß\r\n" .
         "E\t202\t5700\tFAVORITE\t\tfalse\tHeizung\r\n" .
         "L\t203\tfalse\tPDA\r\n" .
         "L\t5699\ttrue\tVerschluß\r\n" .
-        "E\t5699\t28784\tPROGRAM\t\ttrue\tHaustürklingel\r\n" .
+        "E\t5699\t28784\tPROGRAM\t\ttrue\tHaustürklingel\t\r\n" .
         "E\t5699\t30408\tOBJECT\t\tfalse\t\r\n" .
         "E\t5699\t1253\tALARMDP\t\ttrue\tExt. Alarm Haus\r\n" .
         "E\t5699\t20512\tCHANNEL\tLEQ0000002:1\tfalse\tHM-Dis-WM55 LEQ0000002:1\r\n" .
@@ -47,8 +47,8 @@ class FavoritesScriptTest extends TestCase
             'Visible' => true,
             'Users'   => [1004 => 'Admin', 1611 => 'Anna'],
             'Entries' => [
-                ['ID' => 5549, 'Type' => 'CHANNEL', 'Address' => 'IEQ0000001:1', 'StatusOnly' => false, 'Name' => 'Gardrobe Licht'],
-                ['ID' => 5555, 'Type' => 'CHANNEL', 'Address' => 'IEQ0000001:2', 'StatusOnly' => false, 'Name' => 'Kellertreppe Licht']
+                ['ID' => 5549, 'Type' => 'CHANNEL', 'Address' => 'IEQ0000001:1', 'StatusOnly' => false, 'Name' => 'Gardrobe Licht', 'DeviceType' => 'HM-LC-Sw4-DR'],
+                ['ID' => 5555, 'Type' => 'CHANNEL', 'Address' => 'IEQ0000001:2', 'StatusOnly' => false, 'Name' => 'Kellertreppe Licht', 'DeviceType' => 'HM-LC-Sw4-DR']
             ]
         ], $Lists[1439]);
         $this->assertSame([1004 => 'Admin', 1611 => 'Anna', 2486 => 'Bernd'], $Lists[5699]['Users']);
@@ -86,6 +86,14 @@ class FavoritesScriptTest extends TestCase
         $this->assertSame([false, true, false], array_column($Heating, 'Operable'));
     }
 
+    public function testBuildReturnsDeviceTypeOfChannels(): void
+    {
+        $Lists = Favorites::Build(Favorites::ParseList(self::ListOutput));
+        $this->assertSame(['HM-LC-Sw4-DR', 'HM-LC-Sw4-DR'], array_column($Lists['Licht']['Entries'], 'DeviceType'));
+        // Programm mit leerem Typ, ältere Ausgabe ohne Spalte: leer.
+        $this->assertSame(['', '', '', ''], array_column($Lists['Verschluß']['Entries'], 'DeviceType'));
+    }
+
     public function testUnknownTypeIsPassedThrough(): void
     {
         $Lists = Favorites::Build(Favorites::ParseList("U\t1\tA\t7\r\nL\t7\ttrue\tX\r\nE\t7\t9\tFOO\t\tfalse\tUnbekannt\r\n"));
@@ -102,6 +110,8 @@ class FavoritesScriptTest extends TestCase
     {
         $Script = Favorites::ListScript();
         $this->assertStringContainsString('dom.GetObject(ID_FAVORITES).EnumIDs()', $Script);
+        $this->assertStringContainsString('oD = dom.GetObject(oE.Device());', $Script);
+        $this->assertStringContainsString('sT = oD.HssType();', $Script);
         $this->assertStringContainsString('oL.Name().StartsWith("_USER")', $Script);
         $this->assertStringContainsString('oL.Name().Substr(5, 20).ToInteger()', $Script);
         $this->assertStringContainsString('oL.FavControlIDs().EnumIDs()', $Script);

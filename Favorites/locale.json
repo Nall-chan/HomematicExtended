@@ -8,6 +8,7 @@
             "Type": "Art",
             "Name": "Name",
             "Address": "Adresse",
+            "Device type": "Gerätetyp",
             "Function": "Funktion",
             "Symcon objects": "Symcon-Objekte",
             "read CCU": "CCU auslesen",

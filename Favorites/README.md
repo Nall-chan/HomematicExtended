@@ -90,6 +90,7 @@ array|false HM_GetFavorites(integer $InstanzID);
 | `CCUID`       | integer | ID des Objektes in der CCU                                                                                                        |
 | `Name`        | string  | Name in der CCU (bei Trennzeilen leer)                                                                                             |
 | `Address`     | string  | Adresse des Kanals, z.B. `ABC0000001:1`, sonst leer                                                                                |
+| `DeviceType`  | string  | Typ des Gerätes, zu dem der Kanal gehört, wie in der CCU, z.B. `HmIP-BBL`, sonst leer                                              |
 | `Operable`    | boolean | `true` = Funktion `Bedienung`, `false` = `Status`                                                                                  |
 | `ObjectIDs`   | array   | Zugehörige Symcon-Objekte am selben Homematic Socket, leer wenn es keine gibt (siehe unten)                                         |
 
@@ -115,7 +116,7 @@ array|false HM_GetFavoriteList(integer $InstanzID, string $Name);
 // Namen aller Kanäle der Liste "Licht" ausgeben
 foreach (HM_GetFavoriteList(12345, "Licht") as $Entry) {
     if ($Entry["Type"] == "Channel") {
-        echo $Entry["Name"] . " (" . $Entry["Address"] . ")" . PHP_EOL;
+        echo $Entry["Name"] . " (" . $Entry["DeviceType"] . ", " . $Entry["Address"] . ")" . PHP_EOL;
     }
 }
 

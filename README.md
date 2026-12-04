@@ -214,6 +214,12 @@ Erweitert IPS um die native Unterstützung von:
 
 ### 2. Changelog
 
+**Version 4.16:**
+
+**Neue Funktionen**
+
+* [HomeMatic Favoriten](Favorites/): Kanäle liefern zusätzlich den Gerätetyp (`DeviceType`, z.B. `HmIP-BBL`), das Formular zeigt ihn in der Spalte „Gerätetyp“.  
+
 **Version 4.15:**
 
 **Neue Funktionen**

@@ -41,6 +41,13 @@
                     "onClick": "IPS_RequestAction($id, 'ShowObjects', $Favorites['IDs']);"
                 },
                 {
+                    "caption": "Device type",
+                    "name": "Device",
+                    "width": "120px",
+                    "save": false,
+                    "onClick": "IPS_RequestAction($id, 'ShowObjects', $Favorites['IDs']);"
+                },
+                {
                     "caption": "Function",
                     "name": "Function",
                     "width": "85px",
