@@ -10,7 +10,7 @@ declare(strict_types=1);
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2015-2026 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
- * @version       4.02
+ * @version       4.17
  */
 
 namespace HMExtended
@@ -69,6 +69,11 @@ namespace HMExtended
          * Script zum Test, ob die CCU `UriDecode()` kennt: Ausgabe `AB`. Kennt sie die Methode nicht, bricht sie das Script ohne Ausgabe ab.
          */
         public const UriDecodeTestScript = 'WriteLine("%41%42".UriDecode());';
+        /**
+         * Texte mit Umlauten gehen nur vor dieser Symcon-Version per `UriDecode()` an die CCU (Umgehung des Kodierungsfehlers im
+         * Homematic Socket, der mit Symcon 10.0 behoben sein soll; Vorgabe des Nutzers). Ab dieser Version wird wie bisher gesendet.
+         */
+        public const UriDecodeBeforeVersion = '10.0';
 
         /** ConditionType der CCU (live ermittelt): gleich bzw. ungleich dem Vergleichswert */
         private const ConditionEqual = 1;
@@ -720,6 +725,18 @@ namespace HMExtended
         }
 
         /**
+         * Liefert einen Text als HM-Script-Ausdruck samt Anführungszeichen. Reines ASCII oder ohne UriDecode wie bisher als Literal,
+         * sonst als ISO-8859-1 prozentkodiert mit `.UriDecode()`. Zeichen, die ISO-8859-1 nicht kennt, werden zu `?`.
+         */
+        public static function TextLiteral(string $Text): string
+        {
+            if (!self::$UriDecode || !self::NeedsUriDecode($Text)) {
+                return '"' . self::Literal($Text) . '"';
+            }
+            return '"' . rawurlencode(mb_convert_encoding($Text, 'ISO-8859-1', 'UTF-8')) . '".UriDecode()';
+        }
+
+        /**
          * HM-Script-Bedingung: Die Taste trägt einen vom Modul vergebenen Namen, also den Namen des Programms
          * oder `<Programmname> (<beliebiger Systemname>)`.
          *
@@ -737,18 +754,6 @@ namespace HMExtended
         private static function Literal(string $Text): string
         {
             return addcslashes($Text, "\\\"\t\r\n");
-        }
-
-        /**
-         * Liefert einen Text als HM-Script-Ausdruck samt Anführungszeichen. Reines ASCII oder ohne UriDecode wie bisher als Literal,
-         * sonst als ISO-8859-1 prozentkodiert mit `.UriDecode()`. Zeichen, die ISO-8859-1 nicht kennt, werden zu `?`.
-         */
-        private static function TextLiteral(string $Text): string
-        {
-            if (!self::$UriDecode || !self::NeedsUriDecode($Text)) {
-                return '"' . self::Literal($Text) . '"';
-            }
-            return '"' . rawurlencode(mb_convert_encoding($Text, 'ISO-8859-1', 'UTF-8')) . '".UriDecode()';
         }
 
         /**

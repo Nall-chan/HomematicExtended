@@ -10,10 +10,11 @@ declare(strict_types=1);
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2015-2026 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
- * @version       4.02
+ * @version       4.17
  */
 require_once __DIR__ . '/HMBase.php';  // HMBase Klasse
 require_once __DIR__ . '/HMSystemVariables.php';  // Scripte und Parser für Systemvariablen
+require_once __DIR__ . '/HMUriDecode.php';  // Texte mit Umlauten per UriDecode()
 
 /**
  * Basisklasse der Module Systemvariablen, Alarmvariable und Servicemeldungen.
@@ -28,6 +29,8 @@ require_once __DIR__ . '/HMSystemVariables.php';  // Scripte und Parser für Sys
  */
 abstract class HMSystemVariableBase extends HMBase
 {
+    use HMUriDecode;
+
     /**
      * Verzögerung in Millisekunden zwischen Event und Lesen. Mehrere Events kurz hintereinander lösen nur ein Lesen aus.
      */
@@ -56,11 +59,6 @@ abstract class HMSystemVariableBase extends HMBase
      * Statuscode: Intervall kleiner als MinInterval.
      */
     protected const StatusIntervalTooSmall = IS_EBASE + 3;
-    /**
-     * Texte mit Umlauten gehen nur vor dieser Symcon-Version per `UriDecode()` an die CCU (Umgehung des Kodierungsfehlers im
-     * Homematic Socket, der mit Symcon 10.0 behoben sein soll; Vorgabe des Nutzers). Ab dieser Version wird wie bisher gesendet.
-     */
-    protected const UriDecodeBeforeVersion = '10.0';
 
     /**
      * Interne Funktion des SDK.
@@ -327,34 +325,6 @@ abstract class HMSystemVariableBase extends HMBase
             return false;
         }
         return $Output;
-    }
-
-    /**
-     * Legt fest, ob die folgenden Scripte Texte mit Umlauten per `UriDecode()` senden (\HMExtended\SystemVariables::$UriDecode).
-     * Nur vor Symcon 10.0 (self::UriDecodeBeforeVersion) und nur wenn einer der Texte Zeichen außerhalb von ASCII enthält, wird
-     * die CCU einmal je Laufzeit der Instanz gefragt, ob sie `UriDecode()` kennt. Ohne Antwort oder ohne `UriDecode()` werden die
-     * Texte wie bisher gesendet (Umlaute dann verfälscht).
-     *
-     * @param string ...$Texts Die Texte, die das nächste Script an die CCU schreibt.
-     */
-    protected function PrepareUriDecode(string ...$Texts): void
-    {
-        \HMExtended\SystemVariables::$UriDecode = false;
-        if (version_compare(IPS_GetKernelVersion(), self::UriDecodeBeforeVersion, '>=')) {
-            return;
-        }
-        if (!\HMExtended\SystemVariables::NeedsUriDecode(...$Texts)) {
-            return;
-        }
-        if ($this->UriDecodeSupport == -1) {
-            $Output = $this->RunScriptQuiet(\HMExtended\SystemVariables::UriDecodeTestScript);
-            if ($Output === false) {
-                return;
-            }
-            $this->UriDecodeSupport = \HMExtended\SystemVariables::ParseUriDecodeTest($Output) ? 1 : 0;
-            $this->SendDebug('UriDecode', $this->UriDecodeSupport == 1 ? 'supported' : 'not supported', 0);
-        }
-        \HMExtended\SystemVariables::$UriDecode = ($this->UriDecodeSupport == 1);
     }
 
     /**

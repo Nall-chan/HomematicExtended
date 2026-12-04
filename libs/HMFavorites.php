@@ -10,7 +10,7 @@ declare(strict_types=1);
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2015-2026 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
- * @version       4.16
+ * @version       4.17
  */
 
 namespace HMExtended
@@ -36,6 +36,10 @@ namespace HMExtended
      * - `L <Listen-ID> <sichtbar true/false> <Name>`
      * - `E <Listen-ID> <Eintrag-ID> <Typ> <Adresse> <nur Status true/false> <Name>` (Adresse nur bei Kanälen)
      * - `U <Benutzer-ID> <Benutzername> <Listen-ID>`
+     *
+     * Ändern wie die WebUI der CCU (OCCU `WebUI/www/rega/esp/favorites.fn`: AddList, SaveFavoriteList, AddToList, AddSeparator,
+     * RemoveFromList, AddToStatus, RemoveList), aber direkt an der Liste statt an einer Arbeitskopie. Die Scripte melden das Ergebnis
+     * in der ersten Zeile (Result…), denn die ReGa meldet einen Syntaxfehler nicht, sie liefert dann nur keine Ausgabe.
      */
     class Favorites
     {
@@ -53,6 +57,27 @@ namespace HMExtended
         public const TypeProgram = 'Program';
         public const TypeList = 'List';
         public const TypeSeparator = 'Separator';
+
+        /**
+         * Systemliste „PC“: Die WebUI hängt jede neue Liste dort an (`NewFavoriteList`).
+         */
+        public const SystemListPC = 202;
+
+        /**
+         * Ergebnis der Scripte zum Ändern (erste Spalte der Ausgabe). Keine Ausgabe = Script nicht ausgeführt.
+         */
+        public const ResultOk = 'OK';
+        /** Liste oder Objekt gibt es in der CCU nicht. */
+        public const ResultMissing = 'MISSING';
+        /** Das Objekt kann kein Eintrag einer Liste sein (nur Kanäle, Systemvariablen, Alarmvariablen und Programme). */
+        public const ResultInvalid = 'INVALID';
+        /** Die Liste ist in der CCU als nicht löschbar markiert. */
+        public const ResultLocked = 'LOCKED';
+
+        /**
+         * Typen der ReGa, die die WebUI als Eintrag anbietet (Trennzeilen legt AddSeparatorScript() an).
+         */
+        private const AddableTypeNames = ['CHANNEL', 'VARDP', 'ALARMDP', 'PROGRAM'];
 
         /**
          * Typen der ReGa => Art des Eintrags.
@@ -172,6 +197,164 @@ namespace HMExtended
                 $Result[$List['Name']] = ['CCUID' => $ListId, 'Users' => array_values($List['Users']), 'Entries' => $Entries];
             }
             return $Result;
+        }
+
+        /**
+         * HM-Script, das die aktiven, sichtbaren CCU-Benutzer ausgibt: `A <Benutzer-ID> <Benutzername>`.
+         * Lässt sich an ListScript() anhängen (eigene Variablennamen).
+         */
+        public static function UsersScript(): string
+        {
+            return
+                'string sAcc; object oAcc;' . PHP_EOL .
+                'foreach (sAcc, dom.GetObject(ID_USERS).EnumEnabledVisibleIDs()) {' . PHP_EOL .
+                ' oAcc = dom.GetObject(sAcc);' . PHP_EOL .
+                ' if (oAcc) { WriteLine("A\t" # sAcc # "\t" # ' . SystemVariables::Escape('oAcc.Name()') . '); }' . PHP_EOL .
+                '}' . PHP_EOL;
+        }
+
+        /**
+         * Zerlegt die Ausgabe von UsersScript().
+         *
+         * @return string[] Benutzer-ID => Benutzername
+         */
+        public static function ParseUsers(string $Output): array
+        {
+            $Result = [];
+            foreach (preg_split('/\r\n|\n/', $Output) as $Line) {
+                $Row = explode("\t", $Line);
+                if (($Row[0] === 'A') && (count($Row) >= 3)) {
+                    $Result[(int) $Row[1]] = SystemVariables::Unescape($Row[2]);
+                }
+            }
+            return $Result;
+        }
+
+        /**
+         * HM-Script, das eine Liste anlegt, an die Systemliste „PC“ hängt und den Benutzern zuordnet (Container `_USER<ID>` legt es
+         * bei Bedarf an wie die WebUI). Ausgabe: `OK <Listen-ID>`.
+         * Den Namen prüft das Modul vorher auf Eindeutigkeit, die ReGa prüft ihn nicht.
+         *
+         * @param string $Name Name der Liste.
+         * @param int[] $UserIds IDs der CCU-Benutzer.
+         */
+        public static function CreateScript(string $Name, array $UserIds): string
+        {
+            return
+                'object oF = dom.GetObject(ID_FAVORITES); object oL; object oU; object oS; string sU;' . PHP_EOL .
+                'if (oF) {' . PHP_EOL .
+                ' oL = dom.CreateObject(OT_FAVORITE, ' . SystemVariables::TextLiteral($Name) . ');' . PHP_EOL .
+                ' if (oL) {' . PHP_EOL .
+                '  oL.EnumType(etFavorite);' . PHP_EOL .
+                '  oF.Add(oL.ID());' . PHP_EOL .
+                '  oS = dom.GetObject(' . self::SystemListPC . ');' . PHP_EOL .
+                '  if (oS) { oS.Add(oL.ID()); }' . PHP_EOL .
+                '  foreach (sU, "' . implode('\t', array_map('intval', $UserIds)) . '") {' . PHP_EOL .
+                '   oU = oF.Get("' . self::UserPrefix . '" # sU);' . PHP_EOL .
+                '   if (!oU) {' . PHP_EOL .
+                '    oU = dom.CreateObject(OT_FAVORITE, "' . self::UserPrefix . '" # sU);' . PHP_EOL .
+                '    if (oU) { oU.EnumType(etFavorite); oU.Visible(false); oF.Add(oU.ID()); }' . PHP_EOL .
+                '   }' . PHP_EOL .
+                '   if (oU) { oU.Add(oL.ID()); }' . PHP_EOL .
+                '  }' . PHP_EOL .
+                '  WriteLine("' . self::ResultOk . '\t" # oL.ID());' . PHP_EOL .
+                ' }' . PHP_EOL .
+                '}' . PHP_EOL;
+        }
+
+        /**
+         * HM-Script, das ein Objekt (Kanal, Systemvariable, Alarmvariable, Programm) ans Ende einer Liste anhängt.
+         * Ausgabe: `OK`, `MISSING` oder `INVALID`. Erfolg heißt: das Objekt steht danach in der Liste.
+         *
+         * @param int $ListId CCU-ID der Liste.
+         * @param int $Id CCU-ID des Objektes.
+         * @param bool $Operable true = Funktion `Bedienung`, false = `Status` (FavControlIDs).
+         */
+        public static function AddScript(int $ListId, int $Id, bool $Operable): string
+        {
+            return
+                'object oL = dom.GetObject(' . $ListId . '); object oE = dom.GetObject(' . $Id . ');' . PHP_EOL .
+                'if (oL && oE) {' . PHP_EOL .
+                ' if ("\t' . implode('\t', self::AddableTypeNames) . '\t".Find("\t" # oE.TypeName() # "\t") >= 0) {' . PHP_EOL .
+                '  oL.Add(oE.ID());' . PHP_EOL .
+                ($Operable ? '' : '  oL.FavControlIDs().Add(oE.ID());' . PHP_EOL) .
+                '  if (("\t" # oL.EnumIDs() # "\t").Find("\t' . $Id . '\t") >= 0) { WriteLine("' . self::ResultOk . '"); }' . PHP_EOL .
+                ' } else { WriteLine("' . self::ResultInvalid . '"); }' . PHP_EOL .
+                '} else { WriteLine("' . self::ResultMissing . '"); }' . PHP_EOL;
+        }
+
+        /**
+         * HM-Script, das eine Trennzeile (Objekt ohne Namen) ans Ende einer Liste anhängt. Ausgabe: `OK <ID der Trennzeile>` oder `MISSING`.
+         *
+         * @param int $ListId CCU-ID der Liste.
+         */
+        public static function AddSeparatorScript(int $ListId): string
+        {
+            return
+                'object oL = dom.GetObject(' . $ListId . '); object oT;' . PHP_EOL .
+                'if (oL) {' . PHP_EOL .
+                ' oT = dom.CreateObject(OT_OBJECT);' . PHP_EOL .
+                ' if (oT) { oL.Add(oT.ID()); WriteLine("' . self::ResultOk . '\t" # oT.ID()); }' . PHP_EOL .
+                '} else { WriteLine("' . self::ResultMissing . '"); }' . PHP_EOL;
+        }
+
+        /**
+         * HM-Script, das einen Eintrag aus einer Liste entfernt. Eine Trennzeile wird danach gelöscht (wie die WebUI), andere Objekte
+         * bleiben in der CCU. Ausgabe: `OK` oder `MISSING`. Erfolg heißt: das Objekt steht danach nicht mehr in der Liste.
+         *
+         * @param int $ListId CCU-ID der Liste.
+         * @param int $Id CCU-ID des Eintrags.
+         * @param bool $Separator true, wenn der Eintrag laut ListScript() eine Trennzeile ist (nur dann wird gelöscht).
+         */
+        public static function RemoveScript(int $ListId, int $Id, bool $Separator): string
+        {
+            return
+                'object oL = dom.GetObject(' . $ListId . '); object oE = dom.GetObject(' . $Id . ');' . PHP_EOL .
+                'if (oL && oE) {' . PHP_EOL .
+                ' oL.Remove(' . $Id . ');' . PHP_EOL .
+                ' oL.FavControlIDs().Remove(' . $Id . ');' . PHP_EOL .
+                ($Separator ? ' if ((oE.TypeName() == "OBJECT") && (oE.Name() == "")) { dom.DeleteObject(' . $Id . '); }' . PHP_EOL : '') .
+                ' if (("\t" # oL.EnumIDs() # "\t").Find("\t' . $Id . '\t") < 0) { WriteLine("' . self::ResultOk . '"); }' . PHP_EOL .
+                '} else { WriteLine("' . self::ResultMissing . '"); }' . PHP_EOL;
+        }
+
+        /**
+         * HM-Script, das eine Liste löscht: aus allen Benutzer-Containern und Systemlisten entfernen, aus ID_FAVORITES entfernen,
+         * löschen, danach ihre Trennzeilen löschen. Nicht löschbare Listen (`Unerasable()`) bleiben.
+         * Ausgabe: `OK`, `MISSING` oder `LOCKED`.
+         *
+         * @param int $ListId CCU-ID der Liste.
+         */
+        public static function DeleteScript(int $ListId): string
+        {
+            return
+                'object oF = dom.GetObject(ID_FAVORITES); object oL = dom.GetObject(' . $ListId . '); object oC; object oE; string sC; string sE; string sS = "";' . PHP_EOL .
+                'if (oF && oL) {' . PHP_EOL .
+                ' if (oL.Unerasable()) { WriteLine("' . self::ResultLocked . '"); } else {' . PHP_EOL .
+                '  foreach (sE, oL.EnumIDs()) {' . PHP_EOL .
+                '   oE = dom.GetObject(sE);' . PHP_EOL .
+                '   if (oE) { if ((oE.TypeName() == "OBJECT") && (oE.Name() == "")) { if (sS == "") { sS = sE; } else { sS = sS # "\t" # sE; } } }' . PHP_EOL .
+                '  }' . PHP_EOL .
+                '  foreach (sC, oF.EnumIDs()) {' . PHP_EOL .
+                '   if (sC.ToInteger() != ' . $ListId . ') { oC = dom.GetObject(sC); if (oC) { oC.Remove(' . $ListId . '); } }' . PHP_EOL .
+                '  }' . PHP_EOL .
+                '  oF.Remove(' . $ListId . ');' . PHP_EOL .
+                '  dom.DeleteObject(' . $ListId . ');' . PHP_EOL .
+                '  foreach (sE, sS) { dom.DeleteObject(sE.ToInteger()); }' . PHP_EOL .
+                '  if (!dom.GetObject(' . $ListId . ')) { WriteLine("' . self::ResultOk . '"); }' . PHP_EOL .
+                ' }' . PHP_EOL .
+                '} else { WriteLine("' . self::ResultMissing . '"); }' . PHP_EOL;
+        }
+
+        /**
+         * Zerlegt die Ausgabe eines Scripts zum Ändern.
+         *
+         * @return array ['Result' => string (leer = keine Ausgabe), 'ID' => int (0 = keine)]
+         */
+        public static function ParseResult(string $Output): array
+        {
+            $Row = explode("\t", trim(preg_split('/\r\n|\n/', trim($Output))[0]));
+            return ['Result' => $Row[0], 'ID' => (int) ($Row[1] ?? 0)];
         }
 
         /**

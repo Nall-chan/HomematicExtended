@@ -16,7 +16,7 @@ Erweitert IPS um die native Unterstützung von:
 * Servicemeldungen der CCU (alle Schnittstellen) als Kachel
 * Funkpegel (RSSI) aller Funkgeräte als Kachel
 * Programmen auf der CCU
-* Favoritenlisten der CCU
+* Favoritenlisten der CCU lesen, anlegen, ändern und löschen
 * Summenzähler aller Typen von Verbrauchsmessern
 * Display Status-Anzeige (Dis-WM55)
 * ePaper Status-Anzeige (Dis-EP-WM55)
@@ -94,7 +94,7 @@ Erweitert IPS um die native Unterstützung von:
 
 ### [HomeMatic Favoriten:](Favorites/)  
 
-   Die Favoritenlisten der CCU mit allen Einträgen (Kanäle, Systemvariablen, Alarmvariablen, Programme) und den zugehörigen Symcon-Instanzen als PHP-Befehl, z.B. um eine Gruppe von Aktoren gemeinsam zu schalten.  
+   Die Favoritenlisten der CCU mit allen Einträgen (Kanäle, Systemvariablen, Alarmvariablen, Programme) und den zugehörigen Symcon-Instanzen als PHP-Befehl, z.B. um eine Gruppe von Aktoren gemeinsam zu schalten. Listen lassen sich per PHP-Befehl auch anlegen, füllen und löschen.  
 
 ### [HomeMatic RemoteScript Interface:](HomeMaticScript)  
 
@@ -213,6 +213,12 @@ Erweitert IPS um die native Unterstützung von:
 |   HomeMatic Extended Configurator   | Configurator | {7B8F83C6-E3BC-AC8C-3FFC-D81CAC96D93B} |
 
 ### 2. Changelog
+
+**Version 4.17:**
+
+**Neue Funktionen**
+
+* [HomeMatic Favoriten](Favorites/): Favoritenlisten der CCU anlegen (`HM_CreateFavoriteList`), Einträge und Trennzeilen hinzufügen (`HM_AddToFavoriteList`, `HM_AddSeparatorToFavoriteList`), Einträge entfernen (`HM_RemoveFromFavoriteList`) und Listen löschen (`HM_DeleteFavoriteList`).  
 
 **Version 4.16:**
 

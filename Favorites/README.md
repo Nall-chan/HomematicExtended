@@ -9,7 +9,7 @@
 
 # HomeMatic Favoriten  <!-- omit in toc -->
 
-   Liefert die Favoritenlisten der CCU mit allen Einträgen und den zugehörigen Symcon-Instanzen und -Variablen, z.B. um eine Gruppe von Aktoren gemeinsam zu schalten.  
+   Liefert die Favoritenlisten der CCU mit allen Einträgen und den zugehörigen Symcon-Instanzen und -Variablen, z.B. um eine Gruppe von Aktoren gemeinsam zu schalten. Listen lassen sich auch anlegen, füllen und löschen.  
 
 ## Dokumentation <!-- omit in toc -->
 
@@ -34,6 +34,7 @@
 - Einträge: Kanäle, Systemvariablen, Alarmvariablen, Programme und Trennzeilen.  
 - Zu jedem Eintrag die eingestellte Funktion der WebUI (`Bedienung` oder `Status`).  
 - Zu jedem Eintrag die passenden Symcon-Instanzen und, wo vorhanden, die Statusvariable.  
+- Favoritenlisten anlegen, Einträge und Trennzeilen hinzufügen und entfernen, Listen löschen (per PHP-Befehl, wie in der WebUI der CCU).  
 - Die Instanz legt keine Statusvariablen an. Gelesen wird bei jedem Aufruf direkt von der CCU.  
 
 ## 2. Voraussetzungen
@@ -134,6 +135,47 @@ foreach (HM_GetFavoriteList(12345, "Licht") as $Entry) {
 }
 ```
 
+   Die folgenden Befehle ändern die Favoriten in der CCU, wie die WebUI der CCU (`Einstellungen` → `Favoriten`). Listen werden über ihren Namen angegeben, Einträge über ihre CCU-ID (Feld `CCUID` aus `HM_GetFavoriteList`, bei Systemvariablen, Programmen und Alarmvariablen auch der Ident der Statusvariable bzw. die Eigenschaft der Instanz). Bei einem Fehler (z.B. Liste oder Objekt nicht vorhanden) wird eine Meldung ausgegeben und `false` zurückgegeben.  
+
+```php
+integer|false HM_CreateFavoriteList(integer $InstanzID, string $Name, array $Users);
+```
+
+   Legt die Favoritenliste `$Name` an und gibt ihre CCU-ID zurück. Der Name darf in der CCU noch nicht vergeben sein. `$Users` enthält die Namen der CCU-Benutzer, die die Liste verwenden (wie im Feld `Users` von `HM_GetFavorites`); ein leeres Array ordnet die Liste allen CCU-Benutzern zu.  
+
+```php
+boolean HM_AddToFavoriteList(integer $InstanzID, string $Name, integer $CCUID, boolean $Operable);
+```
+
+   Hängt einen Kanal, eine Systemvariable, eine Alarmvariable oder ein Programm ans Ende der Liste `$Name`. `$Operable` legt die Funktion fest: `true` = `Bedienung`, `false` = `Status`.  
+
+```php
+integer|false HM_AddSeparatorToFavoriteList(integer $InstanzID, string $Name);
+```
+
+   Hängt eine Trennzeile ans Ende der Liste `$Name` und gibt ihre CCU-ID zurück.  
+
+```php
+boolean HM_RemoveFromFavoriteList(integer $InstanzID, string $Name, integer $CCUID);
+```
+
+   Entfernt den Eintrag `$CCUID` aus der Liste `$Name`. Kanäle, Variablen und Programme bleiben in der CCU erhalten, Trennzeilen werden gelöscht.  
+
+```php
+boolean HM_DeleteFavoriteList(integer $InstanzID, string $Name);
+```
+
+> [!WARNING]
+> Löscht die Liste `$Name` samt ihren Trennzeilen aus der CCU. Das lässt sich nicht rückgängig machen. Kanäle, Variablen und Programme der Einträge bleiben erhalten.
+
+```php
+// Liste "Licht EG" für alle CCU-Benutzer anlegen und zwei Kanäle hinzufügen
+HM_CreateFavoriteList(12345, "Licht EG", []);
+HM_AddToFavoriteList(12345, "Licht EG", 5549, true);
+HM_AddSeparatorToFavoriteList(12345, "Licht EG");
+HM_AddToFavoriteList(12345, "Licht EG", 5555, false);
+```
+
 ## 8. Aktionen
 
 **Grundsätzlich können alle bedienbaren Statusvariablen als Ziel einer [`Aktion`](https://www.symcon.de/service/dokumentation/konzepte/automationen/ablaufplaene/aktionen/) mit `Auf Wert schalten` angesteuert werden, so dass hier keine speziellen Aktionen benutzt werden müssen.**  
@@ -145,6 +187,14 @@ foreach (HM_GetFavoriteList(12345, "Licht") as $Entry) {
 ### 1. Changelog
 
 Der vollständige Changelog der Library steht in der [Haupt-README](../README.md#2-changelog).  
+
+**Version 4.17:**
+
+- Favoritenlisten anlegen, füllen, ändern und löschen.  
+
+**Version 4.16:**
+
+- Kanäle liefern den Gerätetyp (`DeviceType`).  
 
 **Version 4.15:**
 

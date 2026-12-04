@@ -118,4 +118,96 @@ class FavoritesScriptTest extends TestCase
         // Die ReGa der eQ-3-Firmware verwirft ein Script mit dem Literal "\\" komplett (Forum #814 ff.).
         $this->assertStringNotContainsString('\\\\', $Script);
     }
+
+    public function testUsersScriptCanBeAppendedToListScript(): void
+    {
+        $Script = Favorites::UsersScript();
+        $this->assertStringContainsString('dom.GetObject(ID_USERS).EnumEnabledVisibleIDs()', $Script);
+        // Eigene Variablennamen, das Script wird an ListScript() angehängt.
+        preg_match_all('/(?:string|object) (\w+)/', Favorites::ListScript(), $ListVariables);
+        preg_match_all('/(?:string|object) (\w+)/', $Script, $UserVariables);
+        $this->assertSame([], array_intersect($ListVariables[1], $UserVariables[1]));
+        $this->assertSame([1004 => 'Admin', 1611 => "Anna\tB"], Favorites::ParseUsers("L\t1\ttrue\tX\r\nA\t1004\tAdmin\r\nA\t1611\tAnna%09B\r\nA\t5\r\n"));
+    }
+
+    public function testCreateScriptAddsListToFavoritesPcAndUsers(): void
+    {
+        $Script = Favorites::CreateScript('Licht "EG"', [1004, 1611]);
+        $this->assertStringContainsString('oL = dom.CreateObject(OT_FAVORITE, "Licht \"EG\"");', $Script);
+        $this->assertStringContainsString('oL.EnumType(etFavorite);', $Script);
+        $this->assertStringContainsString('oF.Add(oL.ID());', $Script);
+        $this->assertStringContainsString('oS = dom.GetObject(202);', $Script);
+        $this->assertStringContainsString('foreach (sU, "1004\t1611")', $Script);
+        $this->assertStringContainsString('oU = oF.Get("_USER" # sU);', $Script);
+        $this->assertStringContainsString('oU = dom.CreateObject(OT_FAVORITE, "_USER" # sU);', $Script);
+        $this->assertStringContainsString('oU.Add(oL.ID());', $Script);
+        $this->assertStringContainsString('WriteLine("OK\t" # oL.ID());', $Script);
+    }
+
+    public function testCreateScriptSendsUmlautsWithUriDecode(): void
+    {
+        \HMExtended\SystemVariables::$UriDecode = true;
+        try {
+            $this->assertStringContainsString('dom.CreateObject(OT_FAVORITE, "Verschlu%DF".UriDecode())', Favorites::CreateScript('Verschluß', [1]));
+        } finally {
+            \HMExtended\SystemVariables::$UriDecode = false;
+        }
+    }
+
+    public function testAddScriptChecksTypeAndResult(): void
+    {
+        $Script = Favorites::AddScript(1439, 5549, true);
+        $this->assertStringContainsString('object oL = dom.GetObject(1439); object oE = dom.GetObject(5549);', $Script);
+        $this->assertStringContainsString('"\tCHANNEL\tVARDP\tALARMDP\tPROGRAM\t".Find("\t" # oE.TypeName() # "\t") >= 0', $Script);
+        $this->assertStringContainsString('oL.Add(oE.ID());', $Script);
+        $this->assertStringNotContainsString('FavControlIDs', $Script);
+        $this->assertStringContainsString('("\t" # oL.EnumIDs() # "\t").Find("\t5549\t") >= 0) { WriteLine("OK"); }', $Script);
+        $this->assertStringContainsString('WriteLine("INVALID")', $Script);
+        $this->assertStringContainsString('WriteLine("MISSING")', $Script);
+        // Funktion Status
+        $this->assertStringContainsString('oL.FavControlIDs().Add(oE.ID());', Favorites::AddScript(1439, 5549, false));
+    }
+
+    public function testAddSeparatorScriptCreatesObjectOnlyForExistingList(): void
+    {
+        $Script = Favorites::AddSeparatorScript(1439);
+        $this->assertMatchesRegularExpression('/if \(oL\) \{\R oT = dom\.CreateObject\(OT_OBJECT\);/', $Script);
+        $this->assertStringContainsString('oL.Add(oT.ID()); WriteLine("OK\t" # oT.ID());', $Script);
+    }
+
+    public function testRemoveScriptDeletesOnlySeparators(): void
+    {
+        $Script = Favorites::RemoveScript(5699, 28784, false);
+        $this->assertStringContainsString('oL.Remove(28784);', $Script);
+        $this->assertStringContainsString('oL.FavControlIDs().Remove(28784);', $Script);
+        $this->assertStringNotContainsString('DeleteObject', $Script);
+        $this->assertStringContainsString('("\t" # oL.EnumIDs() # "\t").Find("\t28784\t") < 0) { WriteLine("OK"); }', $Script);
+        $this->assertStringContainsString('if ((oE.TypeName() == "OBJECT") && (oE.Name() == "")) { dom.DeleteObject(30408); }', Favorites::RemoveScript(5699, 30408, true));
+    }
+
+    public function testDeleteScriptRemovesListFromAllContainersAndDeletesSeparators(): void
+    {
+        $Script = Favorites::DeleteScript(5699);
+        $this->assertStringContainsString('if (oL.Unerasable()) { WriteLine("LOCKED"); }', $Script);
+        $this->assertStringContainsString('if (sC.ToInteger() != 5699) { oC = dom.GetObject(sC); if (oC) { oC.Remove(5699); } }', $Script);
+        $this->assertStringContainsString('oF.Remove(5699);', $Script);
+        $this->assertStringContainsString('dom.DeleteObject(5699);', $Script);
+        $this->assertStringContainsString('foreach (sE, sS) { dom.DeleteObject(sE.ToInteger()); }', $Script);
+        $this->assertStringContainsString('if (!dom.GetObject(5699)) { WriteLine("OK"); }', $Script);
+    }
+
+    public function testChangeScriptsHaveNoBackslashLiteral(): void
+    {
+        foreach ([Favorites::UsersScript(), Favorites::CreateScript('Licht', [1]), Favorites::AddScript(1, 2, false), Favorites::AddSeparatorScript(1),
+            Favorites::RemoveScript(1, 2, true), Favorites::DeleteScript(1)] as $Script) {
+            $this->assertStringNotContainsString('\\\\', $Script);
+        }
+    }
+
+    public function testParseResult(): void
+    {
+        $this->assertSame(['Result' => 'OK', 'ID' => 6012], Favorites::ParseResult("OK\t6012\r\n"));
+        $this->assertSame(['Result' => 'MISSING', 'ID' => 0], Favorites::ParseResult("MISSING\r\n"));
+        $this->assertSame(['Result' => '', 'ID' => 0], Favorites::ParseResult(''));
+    }
 }

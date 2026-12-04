@@ -22,11 +22,13 @@
     ],
     "ExtendedConfigurator": [],
     "Favorites": [
+        "AddSeparatorToFavoriteList",
+        "AddToFavoriteList",
+        "CreateFavoriteList",
+        "DeleteFavoriteList",
         "GetFavoriteList",
-        "GetFavorites"
-    ],
-    "RadioLevels": [
-        "GetRSSIValues"
+        "GetFavorites",
+        "RemoveFromFavoriteList"
     ],
     "HeatingDevice": [
         "RequestParams",
@@ -104,6 +106,9 @@
         "WriteValueInteger2",
         "WriteValueString",
         "WriteValueString2"
+    ],
+    "RadioLevels": [
+        "GetRSSIValues"
     ],
     "ServiceMessages": [
         "ConfirmAllServiceMessages",

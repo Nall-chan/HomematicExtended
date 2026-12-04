@@ -11,22 +11,27 @@ declare(strict_types=1);
  * @copyright     2015-2026 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
- * @version       4.16
+ * @version       4.17
  */
 require_once __DIR__ . '/../libs/HMBase.php';  // HMBase Klasse
 require_once __DIR__ . '/../libs/HMSystemVariables.php';  // Escape/Unescape der Texte im HM-Script
 require_once __DIR__ . '/../libs/HMFavorites.php';  // Script und Parser der Favoriten
 require_once __DIR__ . '/../libs/HMDeviceInstances.php';  // Gerätemodule dieser Library
+require_once __DIR__ . '/../libs/HMUriDecode.php';  // Listennamen mit Umlauten per UriDecode()
 
 /**
  * HomeMaticFavorites ist die Klasse für das Symcon-Modul 'HomeMatic Favorites' (deutsch: 'HomeMatic Favoriten').
- * Liefert die Favoritenlisten der CCU samt Einträgen und den zugehörigen Symcon-Instanzen und -Variablen.
+ * Liefert die Favoritenlisten der CCU samt Einträgen und den zugehörigen Symcon-Instanzen und -Variablen, legt Listen an,
+ * ändert und löscht sie.
  * Statusvariablen gibt es nicht; gelesen wird bei jedem Aufruf (kein Zwischenspeicher, Favoriten ändern sich selten).
  * Erweitert HMBase.
+ *
+ * @property int $UriDecodeSupport Kennt die CCU `UriDecode()`? -1 = noch nicht geprüft, 0 = nein, 1 = ja (für Namen mit Umlauten).
  */
 class HomeMaticFavorites extends HMBase
 {
     use HMDeviceInstances;
+    use HMUriDecode;
 
     protected const SummaryShowsHost = true;
 
@@ -55,6 +60,7 @@ class HomeMaticFavorites extends HMBase
     {
         parent::Create();
         $this->RegisterHMPropertys(self::AddressPlaceholder);
+        $this->UriDecodeSupport = -1;
     }
 
     /**
@@ -63,6 +69,7 @@ class HomeMaticFavorites extends HMBase
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
+        $this->UriDecodeSupport = -1;
         // Ohne ausdrücklichen Status bliebe die Instanz nach einem Fehler beim Erstellen (z.B. beim Neuladen) in 101 (wird erstellt).
         $this->SetStatus(IS_ACTIVE);
     }
@@ -138,7 +145,151 @@ class HomeMaticFavorites extends HMBase
         return $Lists[$Name]['Entries'];
     }
 
+    /**
+     * IPS-Instanz-Funktion 'HM_CreateFavoriteList'.
+     * Legt eine Favoritenliste in der CCU an (wie die WebUI, auch in der Systemliste „PC“).
+     *
+     * @param string $Name Name der neuen Liste, in der CCU noch nicht vergeben.
+     * @param array $Users Namen der CCU-Benutzer, die die Liste verwenden; leer = alle CCU-Benutzer.
+     *
+     * @return int|false CCU-ID der neuen Liste. Bei einem Fehler false (die Meldung erhält der Aufrufer).
+     */
+    public function CreateFavoriteList(string $Name, array $Users): int|false
+    {
+        if (trim($Name) === '') {
+            echo $this->Translate('The name of the favorite list must not be empty.') . PHP_EOL;
+            return false;
+        }
+        $Output = $this->RunFavoritesScript(\HMExtended\Favorites::ListScript() . \HMExtended\Favorites::UsersScript());
+        if ($Output === false) {
+            return false;
+        }
+        // Auch Listen ohne Benutzer und die Systemlisten belegen ihren Namen.
+        foreach (\HMExtended\Favorites::ParseList($Output) as $List) {
+            if ($List['Name'] === $Name) {
+                echo sprintf($this->Translate('Favorite list %s already exists.'), $Name) . PHP_EOL;
+                return false;
+            }
+        }
+        $CcuUsers = \HMExtended\Favorites::ParseUsers($Output);
+        $UserIds = (count($Users) == 0) ? array_keys($CcuUsers) : [];
+        foreach ($Users as $User) {
+            $UserId = array_search((string) $User, $CcuUsers, true);
+            if ($UserId === false) {
+                echo sprintf($this->Translate('CCU user %s does not exist.'), (string) $User) . PHP_EOL;
+                return false;
+            }
+            $UserIds[] = $UserId;
+        }
+        if (count($UserIds) == 0) {
+            echo $this->Translate('The CCU has no users.') . PHP_EOL;
+            return false;
+        }
+        $this->PrepareUriDecode($Name);
+        $Result = $this->RunChangeScript(\HMExtended\Favorites::CreateScript($Name, array_values(array_unique($UserIds))), $Name, 0);
+        return ($Result === false) ? false : $Result['ID'];
+    }
+
+    /**
+     * IPS-Instanz-Funktion 'HM_AddToFavoriteList'.
+     * Hängt einen Kanal, eine Systemvariable, eine Alarmvariable oder ein Programm ans Ende einer Favoritenliste.
+     *
+     * @param string $Name Name der Liste.
+     * @param int $CCUID CCU-ID des Objektes.
+     * @param bool $Operable true = Funktion `Bedienung`, false = `Status`.
+     *
+     * @return bool true bei Erfolg. Bei einem Fehler false (die Meldung erhält der Aufrufer).
+     */
+    public function AddToFavoriteList(string $Name, int $CCUID, bool $Operable): bool
+    {
+        $List = $this->FindList($Name);
+        if ($List === false) {
+            return false;
+        }
+        if (in_array($CCUID, array_column($List['Entries'], 'CCUID'), true)) {
+            echo sprintf($this->Translate('Object %d is already in favorite list %s.'), $CCUID, $Name) . PHP_EOL;
+            return false;
+        }
+        return $this->RunChangeScript(\HMExtended\Favorites::AddScript($List['CCUID'], $CCUID, $Operable), $Name, $CCUID) !== false;
+    }
+
+    /**
+     * IPS-Instanz-Funktion 'HM_AddSeparatorToFavoriteList'.
+     * Hängt eine Trennzeile ans Ende einer Favoritenliste.
+     *
+     * @param string $Name Name der Liste.
+     *
+     * @return int|false CCU-ID der Trennzeile. Bei einem Fehler false (die Meldung erhält der Aufrufer).
+     */
+    public function AddSeparatorToFavoriteList(string $Name): int|false
+    {
+        $List = $this->FindList($Name);
+        if ($List === false) {
+            return false;
+        }
+        $Result = $this->RunChangeScript(\HMExtended\Favorites::AddSeparatorScript($List['CCUID']), $Name, 0);
+        return ($Result === false) ? false : $Result['ID'];
+    }
+
+    /**
+     * IPS-Instanz-Funktion 'HM_RemoveFromFavoriteList'.
+     * Entfernt einen Eintrag aus einer Favoritenliste. Das Objekt selbst bleibt in der CCU, nur Trennzeilen werden gelöscht.
+     *
+     * @param string $Name Name der Liste.
+     * @param int $CCUID CCU-ID des Eintrags (siehe HM_GetFavoriteList).
+     *
+     * @return bool true bei Erfolg. Bei einem Fehler false (die Meldung erhält der Aufrufer).
+     */
+    public function RemoveFromFavoriteList(string $Name, int $CCUID): bool
+    {
+        $List = $this->FindList($Name);
+        if ($List === false) {
+            return false;
+        }
+        $Index = array_search($CCUID, array_column($List['Entries'], 'CCUID'), true);
+        if ($Index === false) {
+            echo sprintf($this->Translate('Object %d is not in favorite list %s.'), $CCUID, $Name) . PHP_EOL;
+            return false;
+        }
+        $Separator = $List['Entries'][$Index]['Type'] === \HMExtended\Favorites::TypeSeparator;
+        return $this->RunChangeScript(\HMExtended\Favorites::RemoveScript($List['CCUID'], $CCUID, $Separator), $Name, $CCUID) !== false;
+    }
+
+    /**
+     * IPS-Instanz-Funktion 'HM_DeleteFavoriteList'.
+     * Löscht eine Favoritenliste samt ihren Trennzeilen aus der CCU (nicht rückgängig zu machen). Kanäle, Variablen und Programme
+     * der Einträge bleiben erhalten.
+     *
+     * @param string $Name Name der Liste.
+     *
+     * @return bool true bei Erfolg. Bei einem Fehler false (die Meldung erhält der Aufrufer).
+     */
+    public function DeleteFavoriteList(string $Name): bool
+    {
+        $List = $this->FindList($Name);
+        if ($List === false) {
+            return false;
+        }
+        return $this->RunChangeScript(\HMExtended\Favorites::DeleteScript($List['CCUID']), $Name, 0) !== false;
+    }
+
     //################# protected
+
+    /**
+     * Sendet ein HM-Script ohne Meldungen an den Aufrufer (Test auf `UriDecode()`); Fehler nur im Debug.
+     *
+     * @return string|false Die Ausgabe, bei einem Fehler false.
+     */
+    protected function RunScriptQuiet(string $Script): string|false
+    {
+        ob_start();
+        $Output = $this->RunFavoritesScript($Script);
+        $Errors = trim((string) ob_get_clean());
+        if ($Errors !== '') {
+            $this->SendDebug('Error', $Errors, 0);
+        }
+        return $Output;
+    }
 
     /**
      * Wird ausgeführt wenn der Kernel hochgefahren wurde.
@@ -187,13 +338,85 @@ class HomeMaticFavorites extends HMBase
             echo $this->Translate('Instance has no active parent instance!') . PHP_EOL;
             return false;
         }
-        $Result = $this->LoadHMScript(\HMExtended\Favorites::ListScript());
+        $Output = $this->RunFavoritesScript(\HMExtended\Favorites::ListScript());
+        if ($Output === false) {
+            return false;
+        }
+        return $this->AddSymconObjects(\HMExtended\Favorites::Build(\HMExtended\Favorites::ParseList($Output)));
+    }
+
+    /**
+     * Sendet ein HM-Script und liefert dessen Ausgabe (ohne das XML der CCU). Fehler werden per echo gemeldet.
+     *
+     * @return string|false Die Ausgabe, bei einem Fehler false.
+     */
+    private function RunFavoritesScript(string $Script): string|false
+    {
+        if (!$this->HasActiveParent()) {
+            echo $this->Translate('Instance has no active parent instance!') . PHP_EOL;
+            return false;
+        }
+        $Result = $this->LoadHMScript($Script);
         if ($Result === false) {
             return false;
         }
         $Output = \HMExtended\ScriptParser::SplitOutput($Result)[0];
-        $this->SendDebug('Favorites', $Output, 0);
-        return $this->AddSymconObjects(\HMExtended\Favorites::Build(\HMExtended\Favorites::ParseList($Output)));
+        $this->SendDebug('Output', $Output, 0);
+        return $Output;
+    }
+
+    /**
+     * Liest die Favoriten und liefert die Liste `$Name` (nur Listen mit Benutzern, wie HM_GetFavorites).
+     *
+     * @return array|false ['CCUID' => int, 'Users' => string[], 'Entries' => array[]]; fehlt die Liste, Meldung und false.
+     */
+    private function FindList(string $Name): array|false
+    {
+        $Output = $this->RunFavoritesScript(\HMExtended\Favorites::ListScript());
+        if ($Output === false) {
+            return false;
+        }
+        $Lists = \HMExtended\Favorites::Build(\HMExtended\Favorites::ParseList($Output));
+        if (!isset($Lists[$Name])) {
+            echo sprintf($this->Translate('Favorite list %s does not exist.'), $Name) . PHP_EOL;
+            return false;
+        }
+        return $Lists[$Name];
+    }
+
+    /**
+     * Sendet ein Script zum Ändern der Favoriten und wertet dessen Ergebnis aus. Jedes andere Ergebnis als `OK` wird gemeldet.
+     *
+     * @param string $Script Das HM-Script (Favorites::…Script()).
+     * @param string $Name Name der Liste (für Meldungen).
+     * @param int $CCUID CCU-ID des Objektes (für Meldungen, 0 = keines).
+     *
+     * @return array|false Favorites::ParseResult() bei Erfolg, sonst false.
+     */
+    private function RunChangeScript(string $Script, string $Name, int $CCUID): array|false
+    {
+        $Output = $this->RunFavoritesScript($Script);
+        if ($Output === false) {
+            return false;
+        }
+        $Result = \HMExtended\Favorites::ParseResult($Output);
+        switch ($Result['Result']) {
+            case \HMExtended\Favorites::ResultOk:
+                return $Result;
+            case \HMExtended\Favorites::ResultMissing:
+                echo (($CCUID == 0)
+                    ? sprintf($this->Translate('Favorite list %s does not exist.'), $Name)
+                    : sprintf($this->Translate('Object %d does not exist in the CCU.'), $CCUID)) . PHP_EOL;
+                return false;
+            case \HMExtended\Favorites::ResultInvalid:
+                echo sprintf($this->Translate('Object %d cannot be an entry of a favorite list.'), $CCUID) . PHP_EOL;
+                return false;
+            case \HMExtended\Favorites::ResultLocked:
+                echo sprintf($this->Translate('Favorite list %s cannot be deleted.'), $Name) . PHP_EOL;
+                return false;
+        }
+        echo $this->Translate('The CCU did not change the favorite list.') . PHP_EOL;
+        return false;
     }
 
     /**

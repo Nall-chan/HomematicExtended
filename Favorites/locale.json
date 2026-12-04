@@ -32,7 +32,17 @@
             "Variable": "Variable",
             "Symcon objects of this entry. Select an object to open it.": "Symcon-Objekte dieses Eintrags. Ein Objekt auswählen, um es zu öffnen.",
             "Open object": "Objekt öffnen",
-            "ID": "ID"
+            "ID": "ID",
+            "The name of the favorite list must not be empty.": "Der Name der Favoritenliste darf nicht leer sein.",
+            "Favorite list %s already exists.": "Favoritenliste %s existiert bereits.",
+            "CCU user %s does not exist.": "CCU-Benutzer %s existiert nicht.",
+            "The CCU has no users.": "Die CCU hat keine Benutzer.",
+            "Object %d is already in favorite list %s.": "Objekt %d ist bereits in der Favoritenliste %s.",
+            "Object %d is not in favorite list %s.": "Objekt %d ist nicht in der Favoritenliste %s.",
+            "Object %d does not exist in the CCU.": "Objekt %d existiert in der CCU nicht.",
+            "Object %d cannot be an entry of a favorite list.": "Objekt %d kann kein Eintrag einer Favoritenliste sein.",
+            "Favorite list %s cannot be deleted.": "Favoritenliste %s kann nicht gelöscht werden.",
+            "The CCU did not change the favorite list.": "Die CCU hat die Favoritenliste nicht geändert."
         }
     }
 }
