@@ -95,6 +95,37 @@ class HeatingTileTest extends HeatingTestCase
         $this->assertArrayHasKey('set', $Config['roles']);
     }
 
+    public function testStateColorsComeFromThePresentationOfTheVariable(): void
+    {
+        $this->hmipDevice();
+        $Colors = $this->tileConfig()['colors'];
+        // Betriebsart: Aufzählung mit einer Farbe je Option
+        $this->assertArrayHasKey('mode', $Colors);
+        foreach ($Colors['mode'] as [$Min, $Max, $Color]) {
+            $this->assertSame($Min, $Max);
+            $this->assertMatchesRegularExpression('/^#[0-9a-f]{6}$/', $Color);
+        }
+        // Ohne Farbe in der Darstellung fehlt die Rolle, die Kachel nimmt dann ihre eigene Farbe
+        $this->assertArrayNotHasKey('boost', $Colors);
+        // Vom Nutzer gewählter Heizungsaktor mit eigener Darstellung: Farbe des aktuellen Zustands
+        $HeaterId = IPS_CreateVariable(VARIABLETYPE_BOOLEAN);
+        SetValueBoolean($HeaterId, true);
+        IPS_SetVariableCustomPresentation($HeaterId, [
+            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
+            'OPTIONS'      => json_encode([
+                ['Value' => false, 'Caption' => 'Off', 'ColorActive' => false, 'ColorValue' => -1],
+                ['Value' => true, 'Caption' => 'On', 'ColorActive' => true, 'ColorValue' => 0xFF8800]
+            ])
+        ]);
+        IPS_SetProperty($this->DeviceId, \HMExtended\Device\Property::HeaterState, $HeaterId);
+        IPS_ApplyChanges($this->DeviceId);
+        $Colors = $this->tileConfig()['colors'];
+        $this->assertContains([1, 1, '#ff8800'], $Colors['heater']);
+        SetValueBoolean($HeaterId, false);
+        $this->device()->MessageSink(time(), $HeaterId, VM_UPDATE, [false, true, true]);
+        $this->assertArrayNotHasKey('heater', $this->tileConfig()['colors']);
+    }
+
     public function testHeaterStateVariableIsShownInTheTile(): void
     {
         $this->hmipDevice();

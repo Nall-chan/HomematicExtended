@@ -101,6 +101,11 @@
   };
   // Suchfeld; der Text steht in HMT.search, HMT.matches prüft Texte dagegen (ohne Groß-/Kleinschreibung)
   HMT.searchInput = () => '<input type="search" data-search placeholder="' + HMT.esc(HMT.T('Search')) + '" value="' + HMT.esc(HMT.search) + '">';
+  // Filterleiste einer Liste: Chip-Gruppen links, Suche oben rechts; in der kompakten Kachel ohne Suche. wrap: Chips brechen um, statt seitlich zu scrollen
+  HMT.filterBar = (chips, size, wrap = false) => {
+    if (size === 'compact') return chips ? '<div class="ghead">' + chips + '</div>' : '';
+    return '<div class="ghead filters' + (wrap ? ' wrap' : '') + '"><span class="chips">' + chips + '</span>' + HMT.searchInput() + '</div>';
+  };
   HMT.matches = texts => {
     if (!HMT.search) return true;
     const s = HMT.search.toLowerCase();

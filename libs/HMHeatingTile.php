@@ -42,6 +42,11 @@ trait HMHeatingTileFunctions
     protected const TileActionReload = 'TileReload';
 
     /**
+     * Rollen, deren Zustand die Kachel farbig zeigt: Die Farbe kommt aus der Darstellung der Variable.
+     */
+    private const TileColorRoles = ['mode', 'boost', 'window'];
+
+    /**
      * Flags für JSON, das in eine Script-Umgebung der Kachel eingebettet wird.
      */
     private const TileJsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
@@ -394,6 +399,85 @@ trait HMHeatingTileFunctions
     }
 
     /**
+     * Farben der Werte einer Variable aus ihrer wirksamen Darstellung (eigene vor Standard): Optionen (Aufzählung, Wertanzeige),
+     * Intervalle der Wertanzeige oder die Assoziationen eines Profils (Darstellung „Legacy“).
+     *
+     * @param int $VariableId ID der Variable.
+     *
+     * @return array Liste aus [Minimum, Maximum, Farbe als `#rrggbb`]; Boolean als 0 und 1. Leer, wenn die Darstellung keine Farbe nennt.
+     */
+    private static function GetTileValueColors(int $VariableId): array
+    {
+        $Decode = static function (mixed $Value): array
+        {
+            $Value = is_string($Value) ? json_decode($Value, true) : $Value;
+            return is_array($Value) ? $Value : [];
+        };
+        $Hex = static fn (int $Color): string => sprintf('#%06x', $Color & 0xFFFFFF);
+        $Presentation = IPS_GetVariablePresentation($VariableId);
+        $Colors = [];
+        if (($Presentation['PRESENTATION'] ?? '') == VARIABLE_PRESENTATION_LEGACY) {
+            $Profile = (string) ($Presentation['PROFILE'] ?? '');
+            if ($Profile == '') {
+                $Variable = IPS_GetVariable($VariableId);
+                $Profile = ($Variable['VariableCustomProfile'] ?? '') ?: ($Variable['VariableProfile'] ?? '');
+            }
+            if (($Profile == '') || !IPS_VariableProfileExists($Profile)) {
+                return [];
+            }
+            // Eine Assoziation gilt ab ihrem Wert bis zur nächsten
+            $Associations = IPS_GetVariableProfile($Profile)['Associations'] ?? [];
+            usort($Associations, static fn (array $A, array $B): int => $A['Value'] <=> $B['Value']);
+            foreach ($Associations as $Index => $Association) {
+                if ((int) ($Association['Color'] ?? -1) < 0) {
+                    continue;
+                }
+                $Next = $Associations[$Index + 1]['Value'] ?? null;
+                $Colors[] = [(float) $Association['Value'], ($Next === null) ? PHP_FLOAT_MAX : (float) $Next - 0.0001, $Hex((int) $Association['Color'])];
+            }
+            return $Colors;
+        }
+        foreach ($Decode($Presentation['OPTIONS'] ?? []) as $Option) {
+            // Aufzählung: `Color`, Wertanzeige: `ColorActive`/`ColorValue`
+            $Color = isset($Option['ColorValue']) ? (empty($Option['ColorActive']) ? -1 : (int) $Option['ColorValue']) : (int) ($Option['Color'] ?? -1);
+            $Value = $Option['Value'] ?? null;
+            if (($Color < 0) || !(is_bool($Value) || is_numeric($Value))) {
+                continue;
+            }
+            $Colors[] = [(float) $Value, (float) $Value, $Hex($Color)];
+        }
+        if (!empty($Presentation['INTERVALS_ACTIVE'])) {
+            foreach ($Decode($Presentation['INTERVALS'] ?? []) as $Interval) {
+                if (empty($Interval['ColorActive']) || ((int) ($Interval['ColorValue'] ?? -1) < 0) || !isset($Interval['IntervalMinValue'], $Interval['IntervalMaxValue'])) {
+                    continue;
+                }
+                $Colors[] = [(float) $Interval['IntervalMinValue'], (float) $Interval['IntervalMaxValue'], $Hex((int) $Interval['ColorValue'])];
+            }
+        }
+        return $Colors;
+    }
+
+    /**
+     * Farbe des aktuellen Zustands einer vom Nutzer gewählten Variable (Heizungsaktor, Fenster- oder Türkontakt) aus ihrer Darstellung.
+     *
+     * @param int $VariableId ID der Variable (Boolean oder Integer).
+     *
+     * @return array Ein Eintrag [Zustand, Zustand, Farbe] mit dem Zustand aus GetTileSensorLevel (Heizungsaktor: 0 oder 1), leer ohne Farbe.
+     */
+    private static function GetTileSensorColor(int $VariableId): array
+    {
+        $Value = (float) GetValue($VariableId);
+        $Level = self::GetTileSensorLevel($VariableId);
+        foreach (self::GetTileValueColors($VariableId) as [$Min, $Max, $Color]) {
+            if (($Value >= $Min) && ($Value <= $Max)) {
+                // Der Heizungsaktor steht in der Kachel als Wahrheitswert (1), das Fenster als Stufe (0 bis 2)
+                return [[$Level, $Level, $Color], [(float) ($Level > 0), (float) ($Level > 0), $Color]];
+            }
+        }
+        return [];
+    }
+
+    /**
      * Werte der vorhandenen Rollen und die Eigenschaften der Kachel.
      *
      * @return array `roles` (Rolle => Ident der Statusvariable), `actions` (Rollen mit Aktion), `values` (Rolle => Wert),
@@ -404,6 +488,7 @@ trait HMHeatingTileFunctions
         $Roles = [];
         $Actions = [];
         $Values = [];
+        $Colors = [];
         foreach (static::TileRoles as $Role => $Ident) {
             $VariableId = $this->FindIDForIdent($Ident);
             if ($VariableId == 0) {
@@ -414,6 +499,10 @@ trait HMHeatingTileFunctions
             if (HasAction($VariableId) && (IPS_GetVariable($VariableId)['VariableCustomAction'] != VARIABLE_ACTION_DISABLED)) {
                 $Actions[] = $Role;
             }
+            // Farben der Zustände, die die Kachel als Chip oder Umschalter zeigt, aus der Darstellung der Variable
+            if (in_array($Role, self::TileColorRoles)) {
+                $Colors[$Role] = self::GetTileValueColors($VariableId);
+            }
             $Value = $this->GetValue($Ident);
             $Values[$Role] = is_bool($Value) ? $Value : (is_numeric($Value) ? $Value * (static::TileFactors[$Role] ?? 1) : $Value);
         }
@@ -422,11 +511,13 @@ trait HMHeatingTileFunctions
         if ($HeaterId > 0) {
             $Roles['heater'] = '';
             $Values['heater'] = self::GetTileSensorLevel($HeaterId) > 0;
+            $Colors['heater'] = self::GetTileSensorColor($HeaterId);
         }
         $WindowId = $this->GetTileSensorVariable(\HMExtended\Device\Property::WindowState);
         if ($WindowId > 0) {
             $Roles['windowSensor'] = '';
             $Values['windowSensor'] = self::GetTileSensorLevel($WindowId);
+            $Colors['windowSensor'] = self::GetTileSensorColor($WindowId);
         }
         // Grenzen der Soll-Temperatur und der Party-Temperatur nach der Darstellung der jeweiligen Variable
         $Limits = $this->GetTilePresentation(static::TileRoles['set'] ?? '');
@@ -435,6 +526,8 @@ trait HMHeatingTileFunctions
             'roles'       => $Roles,
             'actions'     => $Actions,
             'values'      => $Values,
+            // Farben aus den Darstellungen der Variablen (Rolle => Liste aus [Minimum, Maximum, Farbe]), ohne Farbe fehlt die Rolle
+            'colors'      => (object) array_filter($Colors),
             'limits'      => $Limits,
             'partyLimits' => $PartyLimits,
             // Temperaturen der Schnellwahl ohne Statusvariable (aus dem Paramset MASTER gemerkt)

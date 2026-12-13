@@ -7,7 +7,7 @@
   HMT.miniWidth = 300;
   const { T, esc, icon } = HMT;
   const QUALITY = [['all', 'All'], ['weak', 'Weak'], ['medium', 'Medium'], ['good', 'Good'], ['unknown', 'Unknown']];
-  const QUALITY_CLASS = { good: 'good', medium: 'warn', weak: 'error', unknown: '' };
+  const QUALITY_CLASS = { good: 'ok', medium: 'warning', weak: 'error', unknown: '' };
   const BARS = { good: 3, medium: 2, weak: 1, unknown: 0 };
   const IFACE = { 'BidCos-RF': 'RF', 'HmIP-RF': 'HmIP' };
   const ifaceLabel = i => IFACE[i] || i || '?';
@@ -86,10 +86,9 @@
     const def = size === 'compact' ? 10 : 50;
     const items = HMT.slice('devices', list, def);
 
-    const tools = (qualities.length > 1 ? HMT.chips('quality', QUALITY.slice(0, 1).concat(qualities), 'all', quality) : '') +
+    const chips = (qualities.length > 1 ? HMT.chips('quality', QUALITY.slice(0, 1).concat(qualities), 'all', quality) : '') +
       (ifaces.length > 1 ? HMT.chips('iface', [['all', 'All']].concat(ifaces.map(i => [i, ifaceLabel(i), i])), 'all', iface) : '') +
-      (iface === 'BidCos-RF' && rfGateways.length > 1 ? HMT.chips('gateway', [['all', 'All gateways']].concat(rfGateways.map(g => [g, gwLabel(g), g])), 'all', gateway) : '') +
-      (size === 'compact' ? '' : '<span class="spacer"></span>' + HMT.searchInput());
+      (iface === 'BidCos-RF' && rfGateways.length > 1 ? HMT.chips('gateway', [['all', 'All gateways']].concat(rfGateways.map(g => [g, gwLabel(g), g])), 'all', gateway) : '');
     const actions = HMT.limitSelect('devices', def, list.length) + '<span class="spacer"></span>' +
       '<span class="muted legend">' + sorter('device', '↓ ' + T('Device receives'), sortKey, sortDir) + '<span>·</span>' +
         sorter('peer', '↑ ' + T('Central receives'), sortKey, sortDir) + '</span>' +
@@ -114,7 +113,7 @@
         '<span class="side levels">' + badges + '<span title="' + esc(T('Device receives')) + '">↓ ' + esc(dbm(x.device)) + '</span><span title="' + esc(T('Central receives')) + '">↑ ' +
         esc(dbm(x.peer)) + '</span>' + (size === 'full' ? '<span>dBm</span>' : '') + '</span></li>';
     }
-    const body = '<div class="group grow">' + (tools ? '<div class="ghead">' + tools + '</div>' : '') + '<div class="ghead">' + actions + '</div>' +
+    const body = '<div class="group grow">' + HMT.filterBar(chips, size) + '<div class="ghead">' + actions + '</div>' +
       (items.length ? '<ul class="list">' + items.map(row).join('') + '</ul>' : '<div class="empty">' + esc(T('No radio devices')) + '</div>') + '</div>';
     if (size === 'compact') return body;
     return '<div class="cols"><div class="col side">' + kpi + '</div><div class="col main">' + body + '</div></div>';
@@ -127,7 +126,7 @@
       const label = (g.name || g.type || g.address) + ' · ' + ifaceLabel(g.interface);
       const cs = typeof g.carrierSense === 'number' ? ' · ' + T('Carrier sense') + ' ' + g.carrierSense + ' %' : '';
       return '<div class="module' + (g.connected ? '' : ' off') + '" title="' + esc(g.address + (g.connected ? '' : ' – ' + T(g.configured ? 'not connected' : 'no longer set up')) + cs) + '">' +
-        '<span class="dot' + (g.connected ? ' on' : '') + '"></span><span class="lbl">' + esc(label) + '</span>' +
+        '<span class="dot' + (g.connected ? ' ok' : '') + '"></span><span class="lbl">' + esc(label) + '</span>' +
         (dc !== null ? '<span class="bar" title="' + esc(T('Duty cycle')) + ' ' + dc + ' %"><i style="width:' + Math.min(100, dc) + '%"></i></span><b>' + esc(dc) + ' %</b>' : '') +
         '</div>';
     }).join('') + '</div>';

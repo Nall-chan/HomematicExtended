@@ -138,12 +138,13 @@ Die Kachel passt sich der Größe an und übernimmt Farben und Schrift der Visua
 
 | Größe der Kachel                        | Anzeige                                                                                     |
 | :-------------------------------------- | :------------------------------------------------------------------------------------------ |
-| klein (Höhe unter 150 px oder Breite unter 250 px) | Anzahl der Schaltzeitpunkte und die nächste Schaltung                                       |
-| mittel                                  | Liste der Schaltzeitpunkte, ein Klick zeigt die Einzelheiten                                |
-| groß (ab 560 × 360 px)                  | Wochenübersicht (Montag bis Sonntag, 0 bis 24 Uhr, Astro-Zeiten in einer eigenen Zeile) und die Liste |
+| klein (Höhe unter 160 px oder Breite unter 250 px) | Die nächste Schaltung und die Anzahl der Schaltzeitpunkte                                   |
+| mittel                                  | Liste der Schaltzeitpunkte, ein Klick zeigt die Einzelheiten; darunter der Modus der Schaltkanäle |
+| breit (ab 560 × 300 px)                 | Links die nächste Schaltung, der Modus der Schaltkanäle und `Neu lesen`, rechts die Wochenübersicht (Montag bis Sonntag, 0 bis 24 Uhr, Astro-Zeiten in einer eigenen Zeile) und die Liste |
+| groß (ab 880 × 520 px)                  | Wie breit, mit höherer Wochenübersicht                                                      |
 
-Ein Klick auf einen Balken der Wochenübersicht öffnet den zugehörigen Eintrag in der Liste. Dauerhaft eingeschaltete Zeiten zeigt die Übersicht als dünnen Balken mit blasser Fläche bis zum Tagesende. Die nächste Schaltung berücksichtigt nur Zeitpunkte mit fester Uhrzeit, Astro-Zeiten kennt die Kachel nicht.  
-**Bearbeiten:** Der Stift in der Kopfzeile schaltet den Bearbeitungsmodus ein (nur wenn die Eigenschaft `Bearbeiten in der Kachel erlauben` aktiv ist). Die Einträge zeigen dann ihr Formular:
+Ein Klick auf einen Balken der Wochenübersicht öffnet den zugehörigen Eintrag in der Liste. Dauerhaft eingeschaltete Zeiten zeigt die Übersicht als dünnen Balken mit blasser Fläche bis zum Tagesende. Die nächste Schaltung berücksichtigt nur Zeitpunkte mit fester Uhrzeit, Astro-Zeiten kennt die Kachel nicht. Der heutige Tag ist in der Wochenübersicht hervorgehoben.  
+**Bearbeiten:** Der Stift über der Liste schaltet den Bearbeitungsmodus ein (nur wenn die Eigenschaft `Bearbeiten in der Kachel erlauben` aktiv ist). Die Einträge zeigen dann ihr Formular:
 
 - Bedingung (Feste Uhrzeit, Astro, die Mischformen), Uhrzeit, Astro mit Versatz,
 - Schaltzustand (Ein/Aus, bei Dimmern und Rollläden ein Wert in Prozent),
@@ -151,9 +152,9 @@ Ein Klick auf einen Balken der Wochenübersicht öffnet den zugehörigen Eintrag
 - Wochentage und Zielkanäle (mit den Namen der Kanal-Instanzen, `Alle`/`Keine`),
 - Löschen eines Eintrags und `Schaltzeitpunkt hinzufügen`.
 
-Geändert wird nur ein Entwurf, die Kopfzeile zeigt `Nicht übernommene Änderungen` sowie `Übernehmen` und `Verwerfen`. Erst `Übernehmen` schreibt das Programm in das Gerät: Die Einträge werden nach Uhrzeit geordnet (Astro-Zeiten nach 6 Uhr bzw. 18 Uhr plus Versatz), die Instanz prüft alle Werte und liest das Programm danach zur Kontrolle neu von der CCU. Fehler erscheinen in der Kopfzeile der Kachel. Felder, die nur einzelne Gerätetypen kennen (Rampenzeit, Lamellen, Farbe, Effekt, Ausgangsverhalten), zeigt das Formular nach der Beschreibung des Gerätes: Auswahlen aus der Werteliste, Prozentwerte, Zeiten als Wert mit Einheit. Sie sind bisher nur mit simulierten Daten geprüft.  
+Geändert wird nur ein Entwurf, die Zeile über der Liste zeigt `Nicht übernommene Änderungen` sowie `Übernehmen` und `Verwerfen`. Erst `Übernehmen` schreibt das Programm in das Gerät: Die Einträge werden nach Uhrzeit geordnet (Astro-Zeiten nach 6 Uhr bzw. 18 Uhr plus Versatz), die Instanz prüft alle Werte und liest das Programm danach zur Kontrolle neu von der CCU. Fehler erscheinen in der Zeile über der Liste. Felder, die nur einzelne Gerätetypen kennen (Rampenzeit, Lamellen, Farbe, Effekt, Ausgangsverhalten), zeigt das Formular nach der Beschreibung des Gerätes: Auswahlen aus der Werteliste, Prozentwerte, Zeiten als Wert mit Einheit. Sie sind bisher nur mit simulierten Daten geprüft.  
 
-**Modus der Schaltkanäle:** Unter der Kopfzeile zeigt die Kachel je Schaltkanal den Modus (`Manuell` oder `Automatisch`). Welche Kanäle des Gerätes Schaltkanäle sind, liest die Instanz einmalig von der CCU. Als Name erscheint der Name der Symcon-Instanz des Kanals, ohne Instanz `Kanal <Nummer>`. Mit der Berechtigung schaltet ein Klick auf den Kanal den Modus um (Wochenprogramm für diesen Kanal an oder aus). Die Kachel folgt auch Änderungen am Gerät oder in der CCU, weil die Instanz das Ereignis `WEEK_PROGRAM_CHANNEL_LOCKS` auswertet.
+**Modus der Schaltkanäle:** Die Kachel zeigt je Schaltkanal einen Schalter mit dem Modus (an = `Automatisch`, aus = `Manuell`). Welche Kanäle des Gerätes Schaltkanäle sind, liest die Instanz einmalig von der CCU. Als Name erscheint der Name der Symcon-Instanz des Kanals, ohne Instanz `Kanal <Nummer>`. Mit der Berechtigung schaltet ein Klick auf den Schalter den Modus um (Wochenprogramm für diesen Kanal an oder aus). Die Kachel folgt auch Änderungen am Gerät oder in der CCU, weil die Instanz das Ereignis `WEEK_PROGRAM_CHANNEL_LOCKS` auswertet.
 
 Die Kachel steht nur in der Kachel-Visualisierung zur Verfügung, nicht im klassischen WebFront.
 

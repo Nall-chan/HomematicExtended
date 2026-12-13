@@ -214,6 +214,17 @@ Erweitert IPS um die native Unterstützung von:
 
 ### 2. Changelog
 
+**Version 4.18:**
+
+**Geändertes Verhalten**
+
+* HomeMatic Servicemeldungen und HomeMatic Funkpegel: In der Kachel steht die Suche immer oben rechts neben den Filtern. Bisher rutschte sie in eine eigene Zeile, wenn die Filter zu breit waren. Passen die Filter der Servicemeldungen nicht nebeneinander, brechen sie um, statt seitlich zu scrollen.  
+* HomeMatic Servicemeldungen und HomeMatic Funkpegel: Zustände haben in der Kachel eigene Farben. Guter Empfang und verbundene Gateways sind grün statt in der Akzentfarbe, Warnungen gelb.  
+* HomeMatic IP Wochenprogramm: Die Kachel ist neu aufgebaut. Ab der breiten Kachel stehen links die nächste Schaltung und der Modus der Kanäle, rechts die Wochenübersicht und die Liste der Schaltzeitpunkte. Die Wochenübersicht erscheint schon ab einer Größe von 560 × 300 Pixel.  
+* HomeMatic IP Wochenprogramm: Den Modus (Automatisch/Manuell) stellt die Kachel je Kanal als Schalter dar. Die kleine Kachel (1x1) zeigt nur die nächste Schaltung, die Kachel 3x2 die Liste und darunter den Modus.  
+* HomeMatic IP Wochenprogramm und Heizungsmodule: Der heutige Tag ist im Wochenplan der Kachel hervorgehoben. Alle Farben der Kacheln folgen dem Design der Visualisierung.  
+* Heizungsmodule: Betriebsart, Boost, Fensterzustand und der Zustand des Heizungsaktors haben in der Kachel die Farbe aus der Darstellung der jeweiligen Variable (eigene Darstellung vor der Standard-Darstellung). Ohne Farbe in der Darstellung gilt die Akzentfarbe, bei offenem Fenster Gelb. Dadurch ist z.B. `Automatik` jetzt grün und ein eingeschalteter Boost nicht mehr rot.  
+
 **Version 4.17:**
 
 **Neue Funktionen**

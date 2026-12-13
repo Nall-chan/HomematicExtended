@@ -108,13 +108,13 @@ IPS_ApplyChanges(12345);
 | Größe der Kachel   | Anzeige                                                                                                                       |
 | :----------------- | :---------------------------------------------------------------------------------------------------------------------------- |
 | 1 × 1              | Anzahl der Meldungen                                                                                                          |
-| 3 × 2              | Liste der Meldungen mit Filter nach Art (Chips oben)                                                                          |
+| 3 × 2              | Ab 300 Pixel Breite die Liste der Meldungen mit Filter nach Art (Chips oben), bei schmaleren Kacheln nur die Anzahl                                                                          |
 | ab ca. 7 × 4       | Links die Anzahl je Art (ein Klick filtert), rechts die Liste mit Filter, Suche, Adresse, Raum, Gerätetyp, Schnittstelle sowie erstem und letztem Auftreten |
 
 ![Kachel 1×1](imgs/tile_instance_1x1.png)
 ![Kachel 3×2](imgs/tile_instance_3x2.png)  
 
-![Kachel 7×4](imgs/tile_instance_7x4.png)  
+![Kachel 7×5](imgs/tile_instance_7x5.png)  
 
 - Die Chips oben und die Legende links filtern gleich, es erscheinen nur Arten mit Meldungen. Die Auswahl merkt sich der Browser.  
 - Die Suche oben rechts durchsucht Gerät, Adresse, Gerätetyp, Raum, Gewerk und Meldung (ab ca. 7 × 4).  

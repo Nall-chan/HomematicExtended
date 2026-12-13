@@ -8,7 +8,7 @@
   const { T, esc, icon, val } = HMT;
   const GROUPS = [['all', 'All'], ['unreach', 'Reachability'], ['battery', 'Battery'], ['sabotage', 'Sabotage'], ['config', 'Configuration'], ['other', 'Other']];
   const GROUP_ICON = { unreach: 'linkOff', battery: 'battery', sabotage: 'shield', config: 'sync', other: 'warning' };
-  const GROUP_CLASS = { unreach: 'error', battery: 'warn', sabotage: 'error', config: '', other: 'warn' };
+  const GROUP_CLASS = { unreach: 'error', battery: 'warning', sabotage: 'error', config: '', other: 'warning' };
   // Kurzname der Schnittstelle
   const IFACE = { 'BidCos-RF': 'RF', 'HmIP-RF': 'HmIP', 'BidCos-Wired': 'Wired', 'VirtualDevices': 'Virtual' };
   const ifaceLabel = i => IFACE[i] || i || '?';
@@ -70,15 +70,14 @@
     const confirmable = all.filter(m => m.confirmable).length;
     // Zeile 1: Filter Art und Schnittstelle (nur vorhandene, Gruppen nur, wenn es etwas zu wählen gibt), ab 7×4 rechts die Suche;
     // Zeile 2: Einträge links, rechts Alle bestätigen (ab 7×4) bzw. CCU lesen (3×2)
-    const tools = (groups.length > 1 ? HMT.chips('group', [['all', 'All']].concat(groups), 'all', group) : '') +
-      (ifaces.length > 1 ? HMT.chips('iface', [['all', 'All']].concat(ifaces.map(i => [i, ifaceLabel(i), i])), 'all', iface) : '') +
-      (size === 'compact' ? '' : '<span class="spacer"></span>' + HMT.searchInput());
+    const chips = (groups.length > 1 ? HMT.chips('group', [['all', 'All']].concat(groups), 'all', group) : '') +
+      (ifaces.length > 1 ? HMT.chips('iface', [['all', 'All']].concat(ifaces.map(i => [i, ifaceLabel(i), i])), 'all', iface) : '');
     const actions = HMT.limitSelect('messages', def, list.length) + '<span class="spacer"></span>' +
       (confirmable && size !== 'compact' ? '<button class="tool" data-act="TileConfirm" data-value="0" data-confirm="' + esc(T('Confirm all service messages that can be confirmed?')) + '">' +
         icon('checkAll') + esc(T('Confirm all')) + ' (' + confirmable + ')</button>' : '') +
       // In 3×2 fehlt die linke Spalte mit dem Stand: dort die Schaltfläche zum Neulesen in der Werkzeugleiste
       (size === 'compact' ? '<button class="btn" data-act="TileRead" data-wait title="' + esc(T('Read CCU')) + '">' + icon('refresh') + '</button>' : '');
-    const body = '<div class="group grow">' + (tools ? '<div class="ghead">' + tools + '</div>' : '') + '<div class="ghead">' + actions + '</div>' +
+    const body = '<div class="group grow">' + HMT.filterBar(chips, size, true) + '<div class="ghead">' + actions + '</div>' +
       (items.length ? '<ul class="list">' + items.map(m => row(m, size)).join('') + '</ul>' : '<div class="empty">' + esc(T('No service messages')) + '</div>') + '</div>';
     if (size === 'compact') return body;
     return '<div class="cols"><div class="col side">' + kpi + '</div><div class="col main">' + body + '</div></div>';

@@ -1,14 +1,20 @@
-/* Heizungsmodule – Kachel. Farben aus dem Thema der Visualisierung: die Kachel-Visu stellt nur --accent-color, --content-color und
-   --card-color sowie die Schrift Poppins bereit, alles andere wird daraus abgeleitet. Größenstufen setzt heating.js als Klasse
-   (size-mini, size-compact, size-wide, size-full) nach der Größe der Kachel. */
+/* Heizungsmodule – Kachel. Farben nur aus den Variablen der Visualisierung, Abstufungen per color-mix aus der Textfarbe.
+   Größenstufen setzt heating.js als Klasse (size-mini, size-compact, size-wide, size-full) nach der Größe der Kachel. */
 :root {
   --accent: var(--accent-color, #00cdab);
   --text: var(--content-color, #1d1d1f);
+  --on-accent: var(--on-accent-color, #fff);
   --card: var(--card-color, #fff);
+  --on-light: var(--on-light-card-color, #1d1d1f);
+  --on-dark: var(--on-dark-card-color, #fff);
+  --disabled: var(--disabled-color, color-mix(in srgb, var(--text) 40%, transparent));
+  --error: var(--error-color, #e5484d);
   --muted: color-mix(in srgb, var(--text) 60%, transparent);
-  --surface: color-mix(in srgb, var(--text) 8%, transparent);
-  --line: color-mix(in srgb, var(--text) 20%, transparent);
-  --hot: #e5604f;
+  --surface: color-mix(in srgb, var(--text) 7%, transparent);
+  --line: color-mix(in srgb, var(--text) 18%, transparent);
+  /* Zustandsfarben nach Bedeutung (die Visu liefert dafür keine Variablen, deshalb feste Standardfarben, nur hier) */
+  --warning: #ffc107; /* Warnung: Fenster offen */
+  --hot: #e5604f;     /* Wärme: Heizung aktiv */
   /* Platz für den Maximieren-Pfeil oben rechts (0, wenn die Kachel eine Überschrift hat; heating.js) */
   --corner: 34px;
 }
@@ -25,7 +31,7 @@ svg.i { width: 1em; height: 1em; fill: currentColor; display: block; }
 /* Kopfzeile: Betriebsart links, rechts Platz für den Maximieren-Pfeil der Visu */
 .head { display: flex; align-items: center; gap: 8px; min-height: 24px; padding-right: var(--corner); flex: none; }
 .pill { font-size: 11px; padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 22%, transparent); white-space: nowrap; }
-.notice { font-size: 12px; color: var(--hot); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notice { font-size: 12px; color: var(--error); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Wählrad wie die Thermostat-Darstellung von Symcon */
 .dialwrap { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
@@ -47,17 +53,24 @@ svg.i { width: 1em; height: 1em; fill: currentColor; display: block; }
 .nudge.plus { right: 18%; }
 .size-mini .nudge { display: none; }
 .size-mini .center .is { margin-top: 3px; font-size: 11px; }
+/* Sehr niedrige Kachel (z.B. 1×1): nur die Kennzahl, Texte darunter passen nicht */
+@media (max-height: 120px) {
+  .size-mini .center .is, .size-mini .center .sub { display: none; }
+  .size-mini .center .set { font-size: 13px; font-weight: 400; }
+  .size-mini .dial path { stroke-width: 5; }
+}
 
 /* Umschalter wie bei der RGB-Kachel: Segmente und Chips */
 .seg { display: flex; border-radius: 999px; background: var(--surface); padding: 3px; gap: 2px; flex: none; }
 .seg button { flex: 1; padding: 5px 6px; border-radius: 999px; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; min-width: 0; }
-.seg button.on { background: var(--accent); color: #fff; box-shadow: 0 1px 3px #0003; }
+.seg button.on { background: var(--sw, var(--accent)); color: var(--on-sw, var(--on-accent)); box-shadow: 0 1px 3px #0003; }
 .seg button:hover:not(.on):not(:disabled) { background: var(--line); }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; flex: none; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12.5px; background: var(--surface); white-space: nowrap; }
 button.chip:hover { background: var(--line); }
-.chip.on { background: var(--hot); color: #fff; }
-.chip.warn { background: #ffb02e55; }
+.chip.on { background: var(--sw, var(--accent)); color: var(--on-sw, var(--on-accent)); }
+.chip.heat.on { background: var(--sw, var(--hot)); color: var(--on-sw, var(--on-dark)); }
+.chip.warning { background: var(--sw, color-mix(in srgb, var(--warning) 33%, transparent)); color: var(--on-sw, inherit); }
 .chip svg { font-size: 15px; }
 .chip.grow { flex: 1; justify-content: center; }
 
@@ -83,23 +96,23 @@ input, select { font: inherit; color: var(--text); background: var(--surface); b
 select option { background: var(--card); color: var(--text); }
 .tool { padding: 4px 12px; border-radius: 8px; background: var(--surface); font-size: 13px; white-space: nowrap; flex: none; }
 .tool:hover:not(:disabled) { background: var(--line); }
-.tool.primary { background: var(--accent); color: #fff; }
+.tool.primary { background: var(--accent); color: var(--on-accent); }
 .btnrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 /* Wochenplan (Vorlage: Weekly Program) */
 .weekbox { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
 .size-full .weekbox { flex: 0 0 190px; }
 .week { display: grid; grid-template-columns: 30px repeat(7, 1fr); grid-template-rows: auto 1fr; gap: 0 4px; font-size: 12px; flex: 1; min-height: 0; }
-.week .dh { text-align: center; padding-bottom: 2px; border-radius: 6px; color: var(--muted); }
-.week .dh.today { color: var(--accent); font-weight: 600; }
-.week .dh.sel { background: var(--surface); }
+.week .dh { justify-self: center; padding: 0 8px; margin-bottom: 2px; border-radius: 999px; color: var(--muted); }
+.week .dh.today { background: var(--surface); color: var(--accent); font-weight: 600; }
+.week .dh.sel { outline: 1px solid var(--text); }
 .week .hours { position: relative; color: var(--muted); }
 .week .hours span { position: absolute; right: 3px; transform: translateY(-50%); font-size: 10px; }
 .week .day { position: relative; border-radius: 6px; background: var(--surface); overflow: hidden; }
 .size-full .week .day, .size-full .week .dh { cursor: pointer; }
-.week .day.today { outline: 1px solid color-mix(in srgb, var(--accent) 60%, transparent); }
+.week .day.today { outline: 1px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: -1px; }
 .week .day.sel { outline: 2px solid var(--text); outline-offset: 1px; }
-.week .seg1 { position: absolute; left: 2px; right: 2px; border-radius: 4px; font-size: 10px; display: grid; place-items: center; color: #fff; overflow: hidden; text-shadow: 0 0 2px #0006; }
+.week .seg1 { position: absolute; left: 2px; right: 2px; border-radius: 4px; font-size: 10px; display: grid; place-items: center; color: var(--on-dark); overflow: hidden; text-shadow: 0 0 2px #0006; }
 .week .now { position: absolute; left: 0; right: 0; height: 2px; background: var(--text); z-index: 2; }
 .legend { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); flex: none; }
 .legend i { flex: 1; height: 6px; border-radius: 3px; }
@@ -121,7 +134,7 @@ select option { background: var(--card); color: var(--text); }
 .dialwrap.inactive .dial .knob { cursor: default; }
 .chip.dim, .preset:disabled, input:disabled, select:disabled, .seg button:disabled { opacity: .5; }
 button.chip:disabled:hover, .tool:disabled:hover { background: var(--surface); }
-.chip.on:disabled { background: var(--hot); }
+.chip.on:disabled { background: var(--sw, var(--accent)); }
 
 /* Gruppen der maximierten Kachel: Karten mit Überschriftenzeile, einklappbar */
 .group { flex: none; background: color-mix(in srgb, var(--text) 4%, transparent); border: 1px solid var(--line); border-radius: 12px; padding: 4px 10px 10px; }
@@ -142,5 +155,5 @@ button.chip:disabled:hover, .tool:disabled:hover { background: var(--surface); }
 .size-wide .app, .size-full .app { padding-top: 4px; }
 
 /* Chip Heizen/Kühlen: Hintergrundfarbe aus dem Verlauf der Solltemperatur (gesetzt in heating.js) */
-.chip.mode { color: #fff; text-shadow: 0 0 2px #0004; }
+.chip.mode { color: var(--on-dark); text-shadow: 0 0 2px #0004; }
 button.chip.mode:hover:not(:disabled) { filter: brightness(1.08); }

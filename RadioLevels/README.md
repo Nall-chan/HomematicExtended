@@ -96,7 +96,7 @@ IPS_ApplyChanges(12345);
 | Größe der Kachel   | Anzeige                                                                                                                       |
 | :----------------- | :---------------------------------------------------------------------------------------------------------------------------- |
 | 1 × 1              | Anzahl der Geräte mit schwachem Empfang und Anzahl aller Geräte                                                               |
-| 3 × 2              | Liste der Geräte mit beiden Pegeln, Filter nach Bewertung, Schnittstelle und Gateway (Chips oben)                             |
+| 3 × 2              | Ab 300 Pixel Breite die Liste der Geräte mit beiden Pegeln, Filter nach Bewertung, Schnittstelle und Gateway (Chips oben), bei schmaleren Kacheln nur die Anzahl                             |
 | ab ca. 7 × 4       | Links die Anzahl je Bewertung (ein Klick filtert) und die Funkmodule mit Duty Cycle, rechts die Liste mit Filter, Suche, Gerätetyp, Gateway und den weiteren Gateways, die das Gerät hören |
 
 ![Kachel 1×1](imgs/tile_instance_1x1.png)

@@ -68,6 +68,7 @@
     roles: cfg.roles || {},
     actions: cfg.actions || [],
     values: cfg.values || {},
+    colors: cfg.colors || {},
     limits: cfg.limits || { min: 4.5, max: 30.5, step: 0.5, special: [] },
     partyLimits: cfg.partyLimits || { min: 4.5, max: 30.5, step: 0.5, special: [] },
     schedule: cfg.schedule || null,
@@ -109,6 +110,16 @@
   // Farbverlauf nach der Darstellung der Solltemperatur (Instanz: gradient = Liste aus Position 0..1 und RGB-Wert).
   // Ohne Verlauf (Darstellung „Standard“) gilt die Akzentfarbe der Visualisierung.
   const rgb = c => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+  // Farbe eines Zustands aus der Darstellung der Variable (state.colors: Rolle => [[Minimum, Maximum, Farbe]]) als style-Attribut:
+  // --sw für die Fläche, --on-sw für die Schrift (dunkel oder hell nach der Helligkeit der Farbe). Ohne Farbe gilt die Farbe aus dem CSS.
+  function stateStyle(role, value) {
+    const v = Number(value);
+    const hit = (state.colors[role] || []).find(c => v >= c[0] && v <= c[1]);
+    if (!hit) return '';
+    const n = parseInt(hit[2].slice(1), 16);
+    const light = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150;
+    return ' style="--sw:' + hit[2] + ';--on-sw:var(--on-' + (light ? 'light' : 'dark') + ')"';
+  }
   function colorAt(frac) {
     const g = state.limits.gradient || [];
     if (!g.length) return 'var(--accent)';
@@ -217,29 +228,29 @@
     if (!has('mode')) return '';
     const dis = can('mode') ? '' : ' disabled';
     const m = mode();
-    let h = '<div class="seg"><button data-mode="0"' + dis + ' class="' + (m === 0 ? 'on' : '') + '">' + icon('clock') + T('Automatic') + '</button>'
-      + '<button data-mode="1"' + dis + ' class="' + (m === 1 ? 'on' : '') + '">' + icon('hand') + T('Manual') + '</button>';
-    if (hasParty()) h += '<button data-mode="2"' + (can('mode') && canParty() ? '' : ' disabled') + ' class="' + (m === 2 ? 'on' : '') + '">' + icon('party') + T('Party') + '</button>';
+    let h = '<div class="seg"><button data-mode="0"' + dis + ' class="' + (m === 0 ? 'on' : '') + '"' + stateStyle('mode', 0) + '>' + icon('clock') + T('Automatic') + '</button>'
+      + '<button data-mode="1"' + dis + ' class="' + (m === 1 ? 'on' : '') + '"' + stateStyle('mode', 1) + '>' + icon('hand') + T('Manual') + '</button>';
+    if (hasParty()) h += '<button data-mode="2"' + (can('mode') && canParty() ? '' : ' disabled') + ' class="' + (m === 2 ? 'on' : '') + '"' + stateStyle('mode', 2) + '>' + icon('party') + T('Party') + '</button>';
     return h + '</div>';
   }
   function chipsHTML() {
     let h = '';
     if (hasBoost()) {
-      h += '<button class="chip grow ' + (boostOn() ? 'on' : '') + '" data-boost' + ((has('boost') ? can('boost') : can('mode')) ? '' : ' disabled') + '>' + icon('flame')
+      h += '<button class="chip grow ' + (boostOn() ? 'on' : '') + '" data-boost' + (has('boost') ? stateStyle('boost', boostOn() ? 1 : 0) : stateStyle('mode', boostMode)) + ((has('boost') ? can('boost') : can('mode')) ? '' : ' disabled') + '>' + icon('flame')
         + (boostOn() ? T('Boost') + (has('boostRemain') && val('boostRemain') > 0 ? ' · ' + Math.ceil(val('boostRemain')) + ' ' + T('min') : '') : T('Boost')) + '</button>';
     }
     // Zustand des Heizungsaktors (vom Nutzer gewählte Variable) hat Vorrang vor der Ventilöffnung, nur Anzeige
-    if (has('heater')) h += '<span class="chip' + (val('heater') ? ' on' : '') + '">' + icon('heater') + (val('heater') ? T('Heating active') : T('Heating idle')) + '</span>';
+    if (has('heater')) h += '<span class="chip heat' + (val('heater') ? ' on' : '') + '"' + stateStyle('heater', val('heater') ? 1 : 0) + '>' + icon('heater') + (val('heater') ? T('Heating active') : T('Heating idle')) + '</span>';
     else if (has('valve')) h += '<span class="chip">' + icon('valve') + T('Valve') + ' ' + Math.round(val('valve')) + ' %</span>';
     // Fensterzustand: Ein vom Nutzer gewählter Fenster- oder Türkontakt hat Vorrang und ist nur Anzeige (0 = zu, 1 = gekippt, 2 = offen),
     // sonst die Statusvariable: nur Symbol und Zustand, bedienbar schaltet sie um
     if (has('windowSensor')) {
       const level = Number(val('windowSensor'));
-      h += '<span class="chip' + (level > 0 ? ' warn' : '') + '" title="' + esc(T('Window')) + '">'
+      h += '<span class="chip' + (level > 0 ? ' warning' : '') + '"' + stateStyle('windowSensor', level) + ' title="' + esc(T('Window')) + '">'
         + icon(level > 0 ? 'windowOpen' : 'window') + (level >= 2 ? T('Window state open') : level === 1 ? T('Window state tilted') : T('Window state closed')) + '</span>';
     } else if (has('window')) {
       const open = windowOpen(), tag = can('window') ? 'button' : 'span';
-      h += '<' + tag + ' class="chip' + (open ? ' warn' : '') + (tag === 'span' ? ' dim' : '') + '"' + (tag === 'button' ? ' data-window' : '') + ' title="' + esc(T('Window')) + '">'
+      h += '<' + tag + ' class="chip' + (open ? ' warning' : '') + (tag === 'span' ? ' dim' : '') + '"' + (tag === 'button' ? ' data-window' : '') + stateStyle('window', open ? 1 : 0) + ' title="' + esc(T('Window')) + '">'
         + icon(open ? 'windowOpen' : 'window') + (open ? T('Window state open') : T('Window state closed')) + '</' + tag + '>';
     }
     // Betriebsart Heizen / Kühlen (nur mit der Statusvariable), bedienbar schaltet sie um
@@ -495,7 +506,7 @@
     if (!msg) return;
     if (msg.type === 'error') { busy = false; notice = msg.text || ''; render(); return; }
     if (msg.type === 'state') {
-      state.roles = msg.roles || {}; state.actions = msg.actions || []; state.values = msg.values || {};
+      state.roles = msg.roles || {}; state.actions = msg.actions || []; state.values = msg.values || {}; state.colors = msg.colors || {};
       state.limits = msg.limits || state.limits;
       state.partyLimits = msg.partyLimits || state.partyLimits;
       state.presetModes = !!msg.presetModes;

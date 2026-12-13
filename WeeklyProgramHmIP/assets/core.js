@@ -1,7 +1,8 @@
 /* HomeMatic IP Weekly Program – Kachel: Wochenübersicht und Liste der Schaltzeitpunkte, Bearbeiten und Übernehmen.
    Die Instanz liefert die Schaltzeitpunkte (Felder wie im Paramset MASTER ohne Präfix NN_WP_) mit der Konfiguration und
    sendet Änderungen als Nachricht (handleMessage). Die Größe der Kachel bestimmt, was angezeigt wird:
-   mini = nächste Schaltung, compact = Liste, full = Wochenübersicht und Liste.
+   mini = nächste Schaltung, compact = Liste, wide/full = links nächste Schaltung und Modus der Kanäle, rechts Wochenübersicht und Liste.
+   Aufbau und Bausteine nach .claude-rules/kachel-design.md.
    Bearbeitet wird ein Entwurf, erst „Übernehmen“ schreibt ihn über die Instanz (requestAction 'Save') in das Gerät. */
 (function () {
   'use strict';
@@ -64,7 +65,6 @@
   const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
   const BASE_SECONDS = [0.1, 1, 5, 10, 60, 300, 600, 3600];
   const BASE_TEXT = ['100 ms', '1 s', '5 s', '10 s', '1 min', '5 min', '10 min', '1 h'];
-  const WEEK_HEIGHT = 150;
 
   const clone = value => JSON.parse(JSON.stringify(value));
   let program = cfg.program || {};            // zuletzt von der Instanz gelieferter Stand
@@ -79,6 +79,8 @@
   let dirty = false;
   let busy = false;
   let notice = '';
+  let noticeError = false;                    // der Hinweis ist eine Fehlermeldung der Instanz
+  let size = 'compact';                       // Größenstufe der Kachel (layout)
 
   const pad = n => String(n).padStart(2, '0');
   const fixedTime = e => pad(e.FIXED_HOUR || 0) + ':' + pad(e.FIXED_MINUTE || 0);
@@ -184,27 +186,30 @@
     });
     return best;
   }
-  // Teile der Zusammenfassung; getrennt durch „ · “, in kleinen Kacheln je Teil eine Zeile (CSS .sep)
-  function summaryParts() {
-    if (notice) return [notice];
-    const list = entries();
-    if (!list.length) return [T('No switching times')];
-    const parts = [list.length + ' ' + T(list.length === 1 ? 'switching time' : 'switching times')];
-    if (dirty) return parts.concat(T('Unsaved changes'));
-    const next = nextSwitch();
-    if (next) {
-      const day = T(DAYS[dayIndex(next.date.getDay())][1]);
-      parts.push(T('Next') + ': ' + day + ' ' + pad(next.date.getHours()) + ':' + pad(next.date.getMinutes()) + ' ' + levelText(next.entry));
-    }
-    return parts;
-  }
+  const countText = n => n ? n + ' ' + T(n === 1 ? 'switching time' : 'switching times') : T('No switching times');
+  const nextText = next => T(DAYS[dayIndex(next.date.getDay())][1]) + ' ' + pad(next.date.getHours()) + ':' + pad(next.date.getMinutes()) + ' ' + levelText(next.entry);
+  // Kennzahl (linke Spalte, kleine Kachel) und Überschrift der Gruppe. Kennzahl: nächste Schaltung, sonst die Anzahl.
+  // Die Überschrift zeigt Hinweise (Speichern, Fehler, ungespeicherte Änderungen), sonst die Anzahl; in der mittleren Kachel
+  // fehlt die linke Spalte, dort steht die nächste Schaltung mit in der Überschrift
   function showSummary() {
+    const count = entries().length;
+    const next = dirty ? null : nextSwitch();
+    const big = $('kpiBig'), sub = $('kpiSub');
+    sub.textContent = '';
+    const line = text => { sub.appendChild(el('span')).textContent = text; };
+    if (next) {
+      big.textContent = pad(next.date.getHours()) + ':' + pad(next.date.getMinutes());
+      line(T('Next') + ': ' + T(DAYS[dayIndex(next.date.getDay())][1]) + ' · ' + levelText(next.entry));
+      line(countText(count));
+    } else {
+      big.textContent = count || '–';
+      line(count ? T(count === 1 ? 'switching time' : 'switching times') : T('No switching times'));
+    }
     const box = $('summary');
-    box.textContent = '';
-    summaryParts().forEach((p, i) => {
-      if (i) box.appendChild(el('span', 'sep', ' · '));
-      box.appendChild(el('span', 'part')).textContent = p;
-    });
+    const note = notice || (dirty ? T('Unsaved changes') : '');
+    box.className = 'summary' + (note ? ' note' : '') + (noticeError ? ' error' : '');
+    box.textContent = note || countText(count) + (next && size === 'compact' ? ' · ' + T('Next') + ': ' + nextText(next) : '');
+    box.title = box.textContent;
   }
 
   function el(tag, cls, html) {
@@ -228,7 +233,7 @@
   }
   function changed() {
     dirty = true;
-    notice = '';
+    notice = ''; noticeError = false; noticeError = false;
     refreshBar();
   }
 
@@ -383,7 +388,7 @@
       const head = el('div', 'head-row');
       head.append(rowContent(n, e));
       if (editing) {
-        const del = el('button', 'icon-btn small', icon('trash'));
+        const del = el('button', 'btn small', icon('trash'));
         del.type = 'button';
         del.title = T('Delete');
         del.onclick = () => { delete draft[n]; renumber(); selected = 0; changed(); render(); };
@@ -455,7 +460,7 @@
         m.dataset.n = n;
         m.title = fixedTime(e) + ' ' + levelText(e);
         m.style.top = (start * 100) + '%';
-        m.style.height = Math.max(5, length * WEEK_HEIGHT) + 'px';
+        m.style.height = (Math.min(length, 1 - start) * 100) + '%';  // Mindesthöhe über CSS
         m.onclick = () => select(n, true);
         col.append(m);
       });
@@ -463,22 +468,24 @@
     });
   }
 
-  // Modus je Schaltkanal (manuell/automatisch): mit Erlaubnis ein Klick zum Umschalten
+  // Modus je Schaltkanal: ein Schalter je Kanal (an = Automatik, aus = manuell) mit Name und Zustand; mit Erlaubnis ein Klick zum Umschalten
   function renderModes() {
     const box = $('modes');
     box.innerHTML = '';
     box.hidden = !modes.length;
     if (!modes.length) return;
-    box.append(el('span', 'modes-label', T('Mode')));
+    box.append(el('span', 'mhead', T('Mode')));
     modes.forEach((manual, i) => {
-      const chip = el(cfg.editable ? 'button' : 'span', 'mode' + (manual ? ' manual' : ''), '<b>' + channelLabel(i) + '</b> ' + T(manual ? 'Manual' : 'Automatic'));
+      const chip = el(cfg.editable ? 'button' : 'span', 'toggle' + (manual ? '' : ' on'), '<span class="knob"></span>');
+      chip.appendChild(el('span', 'name')).textContent = channelLabel(i);
+      chip.appendChild(el('span', 'val')).textContent = T(manual ? 'Manual' : 'Automatic');
+      chip.title = channelLabel(i) + ': ' + T(manual ? 'Manual' : 'Automatic');
       if (cfg.editable) {
         chip.type = 'button';
-        chip.title = T('Mode');
         chip.onclick = () => {
-          notice = T('Saving…');
+          notice = T('Saving…'); noticeError = false; noticeError = false;
           refreshBar();
-          try { requestAction('Mode', JSON.stringify({ channel: i, mode: manual ? 'AUTO_MODE_WITHOUT_RESET' : 'MANU_MODE' })); } catch (e) { notice = ''; refreshBar(); }
+          try { requestAction('Mode', JSON.stringify({ channel: i, mode: manual ? 'AUTO_MODE_WITHOUT_RESET' : 'MANU_MODE' })); } catch (e) { notice = ''; noticeError = false; noticeError = false; refreshBar(); }
         };
       }
       box.append(chip);
@@ -509,21 +516,21 @@
   function apply() {
     const list = entries().map(([n, e]) => e);
     if (list.some(e => !(e.WEEKDAY || 0))) {
-      notice = T('Every switching time needs at least one weekday.');
+      notice = T('Every switching time needs at least one weekday.'); noticeError = true; noticeError = true;
       refreshBar();
       return;
     }
     list.forEach(fixDuration);
     list.sort((a, b) => sortKey(a) - sortKey(b));
     busy = true;
-    notice = T('Saving…');
+    notice = T('Saving…'); noticeError = false; noticeError = false;
     refreshBar();
-    try { requestAction('Save', JSON.stringify(list)); } catch (e) { busy = false; notice = ''; refreshBar(); }
+    try { requestAction('Save', JSON.stringify(list)); } catch (e) { busy = false; notice = ''; noticeError = false; noticeError = false; refreshBar(); }
   }
   function discard() {
     draft = clone(program);
     dirty = false;
-    notice = '';
+    notice = ''; noticeError = false; noticeError = false;
     selected = 0;
     render();
   }
@@ -542,17 +549,29 @@
 
   // Größenstufen nach der Größe der Kachel
   function layout() {
-    const w = app.clientWidth, h = app.clientHeight;
+    // Die Schwellen gelten für die ganze Kachel (iframe), nicht für den Bereich unter der Überschrift
+    const w = window.innerWidth, h = window.innerHeight;
     // Schmale oder niedrige Kacheln (z.B. 1×1, 1×4): nur die Zusammenfassung, Liste und Knöpfe passen dort nicht
-    const size = (h < 150 || w < 250) ? 'mini' : (w >= 560 && h >= 360 ? 'full' : 'compact');
-    ['mini', 'compact', 'full'].forEach(s => app.classList.toggle('size-' + s, s === size));
-    app.classList.toggle('narrow', w < 480);
+    const s = (h < 160 || w < 250) ? 'mini' : (w >= 880 && h >= 520 ? 'full' : (w >= 560 && h >= 300 ? 'wide' : 'compact'));
+    ['mini', 'compact', 'wide', 'full'].forEach(x => app.classList.toggle('size-' + x, x === s));
+    // Modus der Kanäle: in der mittleren Kachel unter der Liste, sonst in der linken Spalte über „Neu laden“
+    const box = $('modes');
+    if (s === 'compact' && box.parentNode !== $('scroll')) $('scroll').append(box);
+    if (s !== 'compact' && box.parentNode === $('scroll')) $('reload').before(box);
+    if (s !== size) { size = s; showSummary(); }
+    // Schmale Liste: ohne die Wochentage in der Zeile
+    app.classList.toggle('narrow', $('group').clientWidth < 460);
   }
   new ResizeObserver(layout).observe(app);
 
-  $('reload').innerHTML = icon('refresh');
-  $('reload').title = T('Reload');
-  $('reload').onclick = () => { try { requestAction('Reload', ''); } catch (e) { /* außerhalb von Symcon */ } };
+  // Neu laden: in breiten Kacheln links unter der Kennzahl, in der mittleren als Symbol in der Überschrift der Gruppe
+  const reload = () => { try { requestAction('Reload', ''); } catch (e) { /* außerhalb von Symcon */ } };
+  $('reload').innerHTML = icon('refresh') + '<span></span>';
+  $('reload').lastChild.textContent = T('Reload');
+  $('reload').onclick = reload;
+  $('reload2').innerHTML = icon('refresh');
+  $('reload2').title = T('Reload');
+  $('reload2').onclick = reload;
   // Die Instanz erlaubt das Bearbeiten (Eigenschaft); ohne Erlaubnis bleibt die Kachel eine reine Anzeige
   $('edit').hidden = !cfg.editable;
   $('edit').innerHTML = icon('edit');
@@ -579,6 +598,7 @@
     if (msg.type === 'error') {
       busy = false;
       notice = msg.text || '';
+      noticeError = true;
       refreshBar();
       return;
     }
@@ -588,12 +608,12 @@
     fields = msg.fields || fields;
     info = msg.info || info;
     modes = msg.modes || modes;
-    if (notice === T('Saving…') && !busy && !dirty) notice = '';
+    if (notice === T('Saving…') && !busy && !dirty) notice = ''; noticeError = false; noticeError = false;
     // Ein Entwurf bleibt erhalten, bis er übernommen oder verworfen wird; nach dem Speichern (busy) gilt der gelesene Stand
     if (!dirty || busy) {
       draft = clone(program);
       dirty = false;
-      notice = '';
+      notice = ''; noticeError = false; noticeError = false;
     }
     busy = false;
     render();
