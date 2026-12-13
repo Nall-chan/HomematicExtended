@@ -135,7 +135,7 @@ Erweitert IPS um die native Unterstützung von:
 
 ### [HomeMatic IP Weekly Program:](WeeklyProgramHmIP/)  
 
-   Wochenprogramm (Schaltzeitpunkte) der HomeMatic IP Aktoren lesen und schreiben, bisher als Grundgerüst ohne Visualisierung.  
+   Wochenprogramm (Schaltzeitpunkte) der HomeMatic IP Aktoren lesen, anzeigen und bearbeiten, mit eigener Kachel für die Kachel-Visualisierung.  
 
 ### [Aktionen für Homematic-Geräte:](actions.md)  
 
@@ -213,6 +213,12 @@ Erweitert IPS um die native Unterstützung von:
 |   HomeMatic Extended Configurator   | Configurator | {7B8F83C6-E3BC-AC8C-3FFC-D81CAC96D93B} |
 
 ### 2. Changelog
+
+**Version 4.19:**
+
+**Fehlerbehebungen**
+
+* HomeMatic IP Wochenprogramm: Im dunklen Design der Kachel-Visualisierung war der Hintergrund der Kachel fast schwarz. Er hat jetzt dieselbe Farbe wie die übrigen Kacheln.  
 
 **Version 4.18:**
 

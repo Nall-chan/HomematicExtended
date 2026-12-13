@@ -400,6 +400,25 @@ class HeatingTileTest extends HeatingTestCase
     /**
      * Die Texte der Kachel müssen in der locale.json jedes Heizungsmoduls übersetzt sein.
      */
+    /**
+     * color-scheme darf nur an Eingabefeldern stehen: An der ganzen Seite macht es den Hintergrund der Kachel im dunklen Design
+     * deckend, die Farbe der Karte scheint dann nicht mehr durch.
+     */
+    public function testColorSchemeIsOnlySetForInputFields(): void
+    {
+        $Root = dirname(__DIR__);
+        $Files = array_merge(glob($Root . '/libs/tile/*.{css,js,html}', GLOB_BRACE), glob($Root . '/*/*.{css,js,html}', GLOB_BRACE), glob($Root . '/*/assets/*.{css,js}', GLOB_BRACE));
+        $this->assertContains($Root . '/WeeklyProgramHmIP/assets/core.js', $Files);
+        foreach ($Files as $File) {
+            $Source = (string) file_get_contents($File);
+            $this->assertStringNotContainsString('colorScheme', $Source, $File);
+            preg_match_all('/^([^{}\n]*)\{[^}]*color-scheme\s*:/m', $Source, $Matches);
+            foreach ($Matches[1] as $Selector) {
+                $this->assertMatchesRegularExpression('/^\s*(input|select)(,\s*(input|select))*\s*$/', $Selector, $File);
+            }
+        }
+    }
+
     public function testTileTextsAreTranslatedInEveryHeatingModule(): void
     {
         $Texts = (new ReflectionClass(HMHeatingDevice::class))->getReflectionConstant('TileTexts')->getValue();

@@ -154,6 +154,7 @@ span.toggle .knob { opacity: .5; }
 .chk input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
 .unit { color: var(--muted); }
 select, input[type=number], input[type=time] { max-width: min(100%, 320px); font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; min-width: 0; }
+select, input { color-scheme: var(--scheme, light dark); }
 input[type=number] { width: 72px; }
 select option { background: var(--card); color: var(--text); }
 .narrow .f { grid-template-columns: 1fr; gap: 2px; }

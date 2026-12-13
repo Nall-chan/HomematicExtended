@@ -45,10 +45,11 @@
       document.documentElement.style.setProperty('--corner', '0px');
     }
   } catch (e) { /* ohne Angabe: kein Titel */ }
-  // Native Eingabefelder (Uhrzeit, Auswahl) im hellen oder dunklen Stil der Visu zeichnen
+  // Native Eingabefelder (Uhrzeit, Auswahl) im hellen oder dunklen Stil der Visu zeichnen. Nur für die Felder (--scheme in
+  // tile.css): Ein color-scheme an der ganzen Seite, das von der Visu abweicht, macht den Hintergrund des iframes deckend.
   try {
     const m = getComputedStyle(document.body).color.match(/\d+/g);
-    if (m) document.documentElement.style.colorScheme = (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) > 140 ? 'dark' : 'light';
+    if (m) document.documentElement.style.setProperty('--scheme', (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) > 140 ? 'dark' : 'light');
   } catch (e) { /* Standard */ }
 
   const ICON = {
