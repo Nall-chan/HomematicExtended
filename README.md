@@ -214,6 +214,15 @@ Erweitert IPS um die native Unterstützung von:
 
 ### 2. Changelog
 
+**Version 4.20:**
+
+> [!IMPORTANT]
+> Wer mit einer älteren Version der Library unter OpenCCU 3.89.16.20261223 oder neuer ein CCU-Programm angelegt hat (Systemvariablen, Alarmvariable, Servicemeldungen), muss es nach dem Update über die Schaltfläche im Konfigurationsformular der Instanz noch einmal anlegen. Programme, die vor dem Update der CCU angelegt wurden, sind nicht betroffen.
+
+**Fehlerbehebungen**
+
+* Systemvariablen, Alarmvariable, Servicemeldungen: Unter OpenCCU 3.89.16.20261223 (ReGaHss R1.00.0388.0289) neu angelegte CCU-Programme haben die Taste nie gedrückt, die Werte kamen deshalb nicht mehr automatisch in Symcon an. Die Firmware übernimmt die Bedingung „bei Aktualisierung auslösen“ nur noch, wenn sie nach der Systemvariable gesetzt wird.  
+
 **Version 4.19:**
 
 **Fehlerbehebungen**

@@ -252,11 +252,11 @@ class SystemVariablesScriptTest extends TestCase
         $this->assertStringContainsString('dom.GetObject(ID_PROGRAMS).Add(oPrg.ID());', $Script);
         $this->assertStringContainsString('oCnd.CndOperatorType(2);', $Script);
         // Bool: = false ODER = true, alle übrigen Typen: = x ODER ≠ x.
-        $this->assertStringContainsString('oSC.ConditionType(1); oSC.ConditionType2(13); oSC.LeftValType(19); oSC.ConditionChannel(65535); oSC.LeftVal(950); oSC.RightVal1(false);', $Script);
-        $this->assertStringContainsString('oSC.ConditionType(1); oSC.ConditionType2(13); oSC.LeftValType(19); oSC.ConditionChannel(65535); oSC.LeftVal(950); oSC.RightVal1(true);', $Script);
-        $this->assertStringContainsString('oSC.ConditionType(12); oSC.ConditionType2(13); oSC.LeftValType(19); oSC.ConditionChannel(65535); oSC.LeftVal(27598); oSC.RightVal1(0.0);', $Script);
-        $this->assertStringContainsString('oSC.ConditionType(12); oSC.ConditionType2(13); oSC.LeftValType(19); oSC.ConditionChannel(65535); oSC.LeftVal(14901); oSC.RightVal1("");', $Script);
-        $this->assertStringContainsString('oSC.ConditionType(12); oSC.ConditionType2(13); oSC.LeftValType(19); oSC.ConditionChannel(65535); oSC.LeftVal(3000); oSC.RightVal1(0);', $Script);
+        $this->assertStringContainsString('oSC.LeftValType(19); oSC.ConditionChannel(65535); oSC.LeftVal(950); oSC.ConditionType(1); oSC.ConditionType2(13); oSC.RightVal1(false);', $Script);
+        $this->assertStringContainsString('oSC.LeftValType(19); oSC.ConditionChannel(65535); oSC.LeftVal(950); oSC.ConditionType(1); oSC.ConditionType2(13); oSC.RightVal1(true);', $Script);
+        $this->assertStringContainsString('oSC.LeftValType(19); oSC.ConditionChannel(65535); oSC.LeftVal(27598); oSC.ConditionType(12); oSC.ConditionType2(13); oSC.RightVal1(0.0);', $Script);
+        $this->assertStringContainsString('oSC.LeftValType(19); oSC.ConditionChannel(65535); oSC.LeftVal(14901); oSC.ConditionType(12); oSC.ConditionType2(13); oSC.RightVal1("");', $Script);
+        $this->assertStringContainsString('oSC.LeftValType(19); oSC.ConditionChannel(65535); oSC.LeftVal(3000); oSC.ConditionType(12); oSC.ConditionType2(13); oSC.RightVal1(0);', $Script);
         $this->assertSame(8, substr_count($Script, 'oCnd.CndAddSingle()'));
         $this->assertStringContainsString('oSD.DestinationParam(18); oSD.DestinationChannel(oDP.Channel()); oSD.DestinationDP(oDP.ID()); oSD.DestinationValueType(ivtBinary); oSD.DestinationValue(1);', $Script);
         $this->assertStringContainsString('oPrg.Internal(true);', $Script);

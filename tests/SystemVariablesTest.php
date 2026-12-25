@@ -216,8 +216,8 @@ class SystemVariablesTest extends HomematicModuleTestCase
         $this->assertSame('CCU program "Symcon Systemvariablen ' . $Id . '" created.', $Interface->CreateCCUProgram());
         $Script = $this->scripts()[1];
         $this->assertStringContainsString('dom.GetObject("BidCos-RF.BidCoS-RF:49.PRESS_SHORT")', $Script);
-        $this->assertStringContainsString('oSC.LeftVal(950); oSC.RightVal1(true);', $Script);
-        $this->assertStringContainsString('oSC.LeftVal(27598); oSC.RightVal1(0.0);', $Script);
+        $this->assertStringContainsString('oSC.LeftVal(950); oSC.ConditionType(1); oSC.ConditionType2(13); oSC.RightVal1(true);', $Script);
+        $this->assertStringContainsString('oSC.LeftVal(27598); oSC.ConditionType(1); oSC.ConditionType2(13); oSC.RightVal1(0.0);', $Script);
         $this->assertStringContainsString('oKey.Name("Symcon Systemvariablen ' . $Id . ' (IP-Symcon)")', $Script);
         // Die Beschreibung nennt das Symcon-System (Name von Objekt 0) und die Instanz
         $this->assertStringContainsString('oPrg.PrgInfo("Created by Symcon \"' . IPS_GetName(0) . '\", instance ' . $Id . ' (HomematicExtended).', $Script);

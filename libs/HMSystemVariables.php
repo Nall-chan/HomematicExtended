@@ -429,9 +429,11 @@ namespace HMExtended
                 ' object oSC;' . PHP_EOL;
             foreach ($Variables as $Id => $ValueType) {
                 foreach (self::Conditions((int) $ValueType) as [$ConditionType, $Compare]) {
-                    $Script .= ' oSC = oCnd.CndAddSingle(); oSC.OperatorType(' . self::OperatorOr . '); oSC.ConditionType(' . $ConditionType . ');' .
-                        ' oSC.ConditionType2(' . self::TriggerOnUpdate . '); oSC.LeftValType(' . self::LeftValSystemVariable . '); oSC.ConditionChannel(' . self::NoChannel . ');' .
-                        ' oSC.LeftVal(' . (int) $Id . '); oSC.RightVal1(' . $Compare . ');' . PHP_EOL;
+                    // Reihenfolge beachten: LeftValType() und LeftVal() setzen ab ReGaHss R1.00.0388.0289 (OpenCCU 3.89.16) die Vergleichsart
+                    // auf Standardwerte zurück (live ermittelt). ConditionType und ConditionType2 deshalb erst danach setzen.
+                    $Script .= ' oSC = oCnd.CndAddSingle(); oSC.OperatorType(' . self::OperatorOr . ');' .
+                        ' oSC.LeftValType(' . self::LeftValSystemVariable . '); oSC.ConditionChannel(' . self::NoChannel . '); oSC.LeftVal(' . (int) $Id . ');' .
+                        ' oSC.ConditionType(' . $ConditionType . '); oSC.ConditionType2(' . self::TriggerOnUpdate . '); oSC.RightVal1(' . $Compare . ');' . PHP_EOL;
                 }
             }
             $Script .= ' object oDest = dom.GetObject(oRule.RuleDestination().ID());' . PHP_EOL .

@@ -176,7 +176,7 @@ class ServiceMessagesTest extends HomematicModuleTestCase
         $this->assertSame('CCU program "Symcon Servicemeldungen ' . $Id . '" created.', IPS\InstanceManager::getInstanceInterface($Id)->CreateCCUProgram());
         $Script = $this->scripts()[1];
         // Systemvariable 41 (Integer): „= 0“ ODER „≠ 0“, beide bei Aktualisierung
-        $this->assertSame(2, substr_count($Script, 'oSC.LeftVal(41); oSC.RightVal1(0);'));
+        $this->assertSame(2, preg_match_all('/oSC\.LeftVal\(41\); oSC\.ConditionType\(\d+\); oSC\.ConditionType2\(13\); oSC\.RightVal1\(0\);/', $Script));
     }
 
     public function testTileData(): void
