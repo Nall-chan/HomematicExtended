@@ -7,7 +7,7 @@ include_once __DIR__ . '/HomematicModuleTestCase.php';
 require_once __DIR__ . '/../ServiceMessages/module.php';
 
 /**
- * Modul Servicemeldungen: Lesen über ReGa (ID_SERVICES), Bestätigen, CCU-Programm auf der Systemvariable 41 und Kacheldaten.
+ * Modul Servicemeldungen: Lesen über ReGa (ID_SERVICES, optional Alarmvariablen), Bestätigen, CCU-Programm auf den Systemvariablen 41 und 40 und Kacheldaten.
  * Die Zeilen entsprechen einer echten Ausgabe der CCU (2026-11-19), Adressen anonymisiert.
  */
 class ServiceMessagesTest extends HomematicModuleTestCase
@@ -19,6 +19,12 @@ class ServiceMessagesTest extends HomematicModuleTestCase
         "25807\t0000000000000A:0\tUNREACH\ttrue\t\tHmIP-RF\tHmIP-SRH\tTim Fenster:0\tTim Fenster:0:0\t\t\t2026-11-11 14:32:57\t2026-11-11 14:32:57\t0\tAL-0000000000000A:0.UNREACH\r\n" .
         "30111\tMEQ0000002:0\tSTICKY_UNREACH\ttrue\t\tBidCos-Wired\tHMW-IO-12-Sw7-DR\tKeller\tKeller:0\tKeller, Flur\tLicht\t2026-11-12 08:00:00\t2026-11-12 08:00:00\t1\tAL-MEQ0000002:0.STICKY_UNREACH\r\n" .
         "30200\t\t\ttrue\t\t\t\t\t\t\t\t2026-11-13 08:00:00\t2026-11-13 08:00:00\t0\tAL-BidCoS-RF.U_SOURCE_FAIL\r\n";
+
+    /**
+     * Zwei Alarmmeldungen: interner Alarm ohne Auslöser (echte Ausgabe 2026-12-28) und eigener Alarm mit auslösendem Kanal.
+     */
+    private const Alarms = "27852\t\t\ttrue\t\t\t\t\t\t\t\t2026-12-27 13:42:27\t2026-12-27 13:42:27\t1\tWatchDog: chronyd-highoffset\tA\r\n" .
+        "9875\tMEQ0000003:1\tSTATE\ttrue\t\tBidCos-RF\tHM-Sec-SC-2\tHaustür\tHaustür\tFlur\tVerschluss\t2026-12-27 10:41:00\t2026-12-27 10:43:00\t1\tInt. Alarm Haus\tA\r\n";
 
     private int $IoId;
 
@@ -217,6 +223,138 @@ class ServiceMessagesTest extends HomematicModuleTestCase
         foreach (array_keys(\HMExtended\ServiceMessages::Groups) as $Datapoint) {
             $this->assertContains($Datapoint, $Keys, $Datapoint);
         }
+    }
+
+    /**
+     * Alarmmeldungen (seit 4.21): anstehende Alarmvariablen aus ID_SYSTEM_VARIABLES, Spalte 16 = A, immer bestätigbar.
+     */
+    public function testAlarmsAreParsed(): void
+    {
+        $Result = \HMExtended\ServiceMessages::Parse(self::Output . self::Alarms, 'Europe/Berlin');
+        $Messages = array_column($Result['Messages'], null, 'id');
+        $this->assertCount(6, $Messages);
+        $this->assertSame('alarm', $Messages[27852]['group']);
+        $this->assertSame('WatchDog: chronyd-highoffset', $Messages[27852]['alarmName']);
+        $this->assertSame('', $Messages[27852]['address']);
+        $this->assertSame(-1, $Messages[27852]['channel']);
+        $this->assertTrue($Messages[27852]['confirmable']);
+        // Alarm mit Auslöser: Kanal und Raum des auslösenden Datenpunktes
+        $this->assertSame('alarm', $Messages[9875]['group']);
+        $this->assertSame('MEQ0000003:1', $Messages[9875]['address']);
+        $this->assertSame('Haustür', $Messages[9875]['channelName']);
+        $this->assertSame('Int. Alarm Haus', $Messages[9875]['alarmName']);
+        // Servicemeldungen bleiben unverändert
+        $this->assertSame('unreach', $Messages[25807]['group']);
+        $this->assertSame('', $Messages[25807]['alarmName']);
+    }
+
+    public function testScriptReadsAlarmVariablesOnlyOnRequest(): void
+    {
+        $this->assertStringNotContainsString('ID_SYSTEM_VARIABLES', \HMExtended\ServiceMessages::Script());
+        $Script = \HMExtended\ServiceMessages::Script(true);
+        $this->assertStringContainsString('dom.GetObject(ID_SERVICES).EnumIDs()', $Script);
+        $this->assertStringContainsString('dom.GetObject(ID_SYSTEM_VARIABLES).EnumIDs()', $Script);
+        $this->assertStringContainsString('integer iOp = 1;', $Script);
+        $this->assertStringContainsString('# "\tA");', $Script);
+    }
+
+    /**
+     * Neue Instanzen zeigen die Alarmmeldungen und lesen beide Listen.
+     */
+    public function testNewInstanceShowsAlarms(): void
+    {
+        $Id = $this->createInstance();
+        $this->assertTrue(IPS_GetProperty($Id, \HMExtended\Device\Property::ShowAlarms));
+        $this->assertStringContainsString('ID_SYSTEM_VARIABLES', $this->scripts()[0]);
+        FakeHomematicIO::$ScriptResponse = $this->ccu(self::Output . self::Alarms) . self::Xml;
+        $Messages = array_column(IPS\InstanceManager::getInstanceInterface($Id)->GetServiceMessages(), null, 'id');
+        $this->assertCount(6, $Messages);
+        $this->assertSame('alarm', $Messages[27852]['group']);
+    }
+
+    public function testAlarmsCanBeSwitchedOff(): void
+    {
+        $Id = $this->createInstance();
+        IPS_SetProperty($Id, \HMExtended\Device\Property::ShowAlarms, false);
+        FakeHomematicIO::$Requests = [];
+        IPS_ApplyChanges($Id);
+        $this->assertStringNotContainsString('ID_SYSTEM_VARIABLES', $this->scripts()[0]);
+        FakeHomematicIO::$Requests = [];
+        FakeHomematicIO::$ScriptResponses = ["K\tBidCoS-RF:50\tHM-RCV-50 BidCoS-RF:50\t0\r\n" . self::Xml, "@@29800\r\n" . self::Xml];
+        IPS\InstanceManager::getInstanceInterface($Id)->CreateCCUProgram();
+        $Script = $this->scripts()[1];
+        $this->assertSame(2, preg_match_all('/oSC\.LeftVal\(41\);/', $Script));
+        $this->assertSame(0, preg_match_all('/oSC\.LeftVal\(40\);/', $Script));
+    }
+
+    /**
+     * Mit Alarmmeldungen reagiert das CCU-Programm auch auf die Systemvariable 40 („Alarmmeldungen“).
+     */
+    public function testProgramUsesAlarmCounter(): void
+    {
+        $Id = $this->createInstance();
+        FakeHomematicIO::$Requests = [];
+        FakeHomematicIO::$ScriptResponses = ["K\tBidCoS-RF:50\tHM-RCV-50 BidCoS-RF:50\t0\r\n" . self::Xml, "@@29800\r\n" . self::Xml];
+        IPS\InstanceManager::getInstanceInterface($Id)->CreateCCUProgram();
+        $Script = $this->scripts()[1];
+        $this->assertSame(2, preg_match_all('/oSC\.LeftVal\(40\); oSC\.ConditionType\(\d+\); oSC\.ConditionType2\(13\); oSC\.RightVal1\(0\);/', $Script));
+        $this->assertSame(2, preg_match_all('/oSC\.LeftVal\(41\); oSC\.ConditionType\(\d+\); oSC\.ConditionType2\(13\); oSC\.RightVal1\(0\);/', $Script));
+    }
+
+    /**
+     * Instanzen aus Versionen vor 4.21 kennen ShowAlarms nicht und bleiben ohne Alarmmeldungen.
+     */
+    public function testMigrateSwitchesAlarmsOffForExistingInstances(): void
+    {
+        $Id = $this->createInstance();
+        $Interface = IPS\InstanceManager::getInstanceInterface($Id);
+        $Old = json_encode(['configuration' => ['Address' => self::Key, 'EmulateStatus' => false, 'Interval' => 0, 'Protocol' => 0]]);
+        $this->assertFalse(json_decode($Interface->Migrate($Old), true)['configuration']['ShowAlarms']);
+        $New = json_encode(['configuration' => ['Address' => self::Key, 'ShowAlarms' => true]]);
+        $this->assertSame($New, $Interface->Migrate($New), 'vorhandener Wert bleibt');
+        $this->assertSame('{}', $Interface->Migrate('{}'));
+    }
+
+    /**
+     * Alarmmeldungen werden nur einzeln bestätigt: „Alle bestätigen“ lässt sie aus.
+     */
+    public function testConfirmAllSkipsAlarms(): void
+    {
+        $Id = $this->createInstance();
+        FakeHomematicIO::$Requests = [];
+        $Output = $this->ccu(self::Output . self::Alarms) . self::Xml;
+        FakeHomematicIO::$ScriptResponses = [$Output, "30111\t1\r\n" . self::Xml, $Output];
+        $this->assertSame(1, IPS\InstanceManager::getInstanceInterface($Id)->ConfirmAllServiceMessages());
+        $Confirm = $this->scripts()[1];
+        $this->assertStringContainsString('dom.GetObject(30111)', $Confirm);
+        $this->assertStringNotContainsString('dom.GetObject(27852)', $Confirm);
+        $this->assertStringNotContainsString('dom.GetObject(9875)', $Confirm);
+    }
+
+    public function testAlarmIsConfirmedWithoutWritableTrigger(): void
+    {
+        $Id = $this->createInstance();
+        FakeHomematicIO::$Requests = [];
+        FakeHomematicIO::$ScriptResponses = ["27852\t1\r\n" . self::Xml, $this->ccu(self::Output) . self::Xml];
+        $this->assertTrue(IPS\InstanceManager::getInstanceInterface($Id)->ConfirmServiceMessage(27852));
+        $Script = $this->scripts()[0];
+        $this->assertStringContainsString('string sAl = "\t" # dom.GetObject(ID_SYSTEM_VARIABLES).EnumIDs() # "\t";', $Script);
+        $this->assertStringContainsString('if (sAl.Find("\t27852\t") >= 0) { oA.AlReceipt(); WriteLine("27852\t1"); }', $Script);
+        // Ohne Alarmmeldungen bleibt das Script wie bisher
+        $this->assertStringNotContainsString('sAl', \HMExtended\ServiceMessages::ConfirmScript([27852]));
+        $this->assertSame(substr_count($Script, '{'), substr_count($Script, '}'));
+    }
+
+    /**
+     * Die Kachel kennt die Art „Alarm“ und zählt Alarmmeldungen bei „Alle bestätigen“ nicht mit.
+     */
+    public function testTileHandlesAlarms(): void
+    {
+        $Script = file_get_contents(__DIR__ . '/../ServiceMessages/tile.js');
+        $this->assertStringContainsString("['alarm', 'Alarm']", $Script);
+        $this->assertStringContainsString('all.filter(m => m.confirmable && !isAlarm(m)).length', $Script);
+        $Form = json_decode(file_get_contents(__DIR__ . '/../ServiceMessages/form.json'), true);
+        $this->assertContains(\HMExtended\Device\Property::ShowAlarms, array_column($Form['elements'], 'name'));
     }
 
     private function createInstance(): int

@@ -1355,6 +1355,8 @@ namespace HMExtended\Device
         public const LevelGood = 'LevelGood';
         /** Funkpegel: unter diesem Pegel (dBm) gilt der Empfang als schwach. */
         public const LevelWeak = 'LevelWeak';
+        /** Servicemeldungen: auch die anstehenden Alarmmeldungen (Alarmvariablen) der CCU anzeigen. */
+        public const ShowAlarms = 'ShowAlarms';
     }
     /**
      * Attribute der Module (dauerhaft gespeicherter Zustand).

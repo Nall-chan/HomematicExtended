@@ -11,7 +11,7 @@ declare(strict_types=1);
  * @copyright     2015-2026 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
- * @version       4.15
+ * @version       4.21
  */
 require_once __DIR__ . '/../libs/HMSystemVariableBase.php';  // Basisklasse Systemvariablen (CCU-Programm, Taste)
 require_once __DIR__ . '/../libs/HMServiceMessages.php';  // Scripte und Parser der Servicemeldungen
@@ -23,6 +23,8 @@ require_once __DIR__ . '/../libs/HMDeviceInstances.php';  // Symcon-Instanz zu e
  * Liest die Servicemeldungen aller Schnittstellen der CCU (BidCos-RF, HmIP-RF, BidCos-Wired, System) und zeigt sie in einer
  * Kachel. Statusvariablen gibt es nicht, die Meldungen liefert die Instanz-Funktion HM_GetServiceMessages.
  * Das CCU-Programm reagiert auf die Systemvariable „Servicemeldungen“ (ID 41) und drückt die gewählte Taste.
+ * Mit der Eigenschaft ShowAlarms kommen die anstehenden Alarmmeldungen (Alarmvariablen der CCU) als Art „Alarm“ dazu; das
+ * CCU-Programm reagiert dann zusätzlich auf die Systemvariable „Alarmmeldungen“ (ID 40).
  * Erweitert HMSystemVariableBase.
  *
  * @property array $Messages Zuletzt gelesene Servicemeldungen (siehe \HMExtended\ServiceMessages::Parse).
@@ -56,10 +58,36 @@ class HomeMaticServiceMessages extends HMSystemVariableBase
     public function Create(): void
     {
         parent::Create();
+        // Neue Instanzen zeigen die Alarmmeldungen, vorhandene (vor 4.21) erhalten in Migrate() den Wert false.
+        $this->RegisterPropertyBoolean(\HMExtended\Device\Property::ShowAlarms, true);
         $this->RegisterTile();
         $this->Messages = [];
         $this->ReadTime = 0;
         $this->LastRead = 0;
+    }
+
+    /**
+     * Interne Funktion des SDK.
+     * Instanzen aus Versionen vor 4.21 kennen die Eigenschaft ShowAlarms nicht: Sie bleiben ohne Alarmmeldungen (false),
+     * damit sich für den Bestand nichts ändert. Neue Instanzen starten mit dem Standardwert true.
+     *
+     * @param string $JSONData
+     *
+     * @return string
+     */
+    public function Migrate(string $JSONData): string
+    {
+        $Data = json_decode($JSONData);
+        if (!is_object($Data) || !property_exists($Data, 'configuration') || !is_object($Data->configuration)) {
+            return $JSONData;
+        }
+        if (property_exists($Data->configuration, \HMExtended\Device\Property::ShowAlarms)) {
+            return $JSONData;
+        }
+        $Data->configuration->{\HMExtended\Device\Property::ShowAlarms} = false;
+        $this->SendDebug('Migrate', json_encode($Data), 0);
+        $this->LogMessage('Migrated settings:' . json_encode($Data->configuration), KL_MESSAGE);
+        return json_encode($Data);
     }
 
     /**
@@ -112,11 +140,12 @@ class HomeMaticServiceMessages extends HMSystemVariableBase
 
     /**
      * IPS-Instanz-Funktion 'HM_GetServiceMessages'.
-     * Liest die anstehenden Servicemeldungen aller Schnittstellen von der CCU.
+     * Liest die anstehenden Servicemeldungen aller Schnittstellen von der CCU, mit der Eigenschaft ShowAlarms auch die
+     * anstehenden Alarmmeldungen (`group` = `alarm`, `alarmName` = Name der Alarmvariable, immer `confirmable`).
      *
      * @return array|false Liste der Meldungen, neueste zuerst; je Meldung `id` (ReGa-ID, für HM_ConfirmServiceMessage), `address`,
      *                     `device`, `channel`, `datapoint`, `value`, `text`, `group`, `interface`, `type`, `deviceName`, `channelName`,
-     *                     `rooms`, `functions`, `first`, `last` (Unix-Zeit), `confirmable` und `instanceID` (Symcon-Instanz des
+     *                     `rooms`, `functions`, `first`, `last` (Unix-Zeit), `confirmable`, `alarmName` und `instanceID` (Symcon-Instanz des
      *                     Gerätes, 0 = keine). Bei einem Fehler false (die Meldung erhält der Aufrufer).
      */
     public function GetServiceMessages(): array|false
@@ -131,6 +160,7 @@ class HomeMaticServiceMessages extends HMSystemVariableBase
      * IPS-Instanz-Funktion 'HM_ConfirmServiceMessage'.
      * Bestätigt eine Servicemeldung auf der CCU. Bestätigen lassen sich nur Meldungen, deren Datenpunkt das erlaubt
      * (z.B. „Gerätekommunikation war gestört“); die übrigen verschwinden von selbst, sobald die Ursache behoben ist.
+     * Alarmmeldungen (Eigenschaft ShowAlarms) lassen sich immer bestätigen.
      *
      * @param int $MessageID ReGa-ID der Meldung (Feld `id` aus HM_GetServiceMessages).
      *
@@ -155,7 +185,7 @@ class HomeMaticServiceMessages extends HMSystemVariableBase
 
     /**
      * IPS-Instanz-Funktion 'HM_ConfirmAllServiceMessages'.
-     * Bestätigt alle Servicemeldungen, die sich bestätigen lassen.
+     * Bestätigt alle Servicemeldungen, die sich bestätigen lassen. Alarmmeldungen werden nicht bestätigt (nur einzeln).
      *
      * @return int|false Anzahl der bestätigten Meldungen, bei einem Fehler false.
      */
@@ -164,7 +194,10 @@ class HomeMaticServiceMessages extends HMSystemVariableBase
         if (!$this->ReadValues(true)) {
             return false;
         }
-        $Ids = array_column(array_filter($this->Messages, fn (array $Message) => $Message['confirmable']), 'id');
+        $Ids = array_column(array_filter(
+            $this->Messages,
+            fn (array $Message) => $Message['confirmable'] && ($Message['group'] !== \HMExtended\ServiceMessages::GroupAlarm)
+        ), 'id');
         if (count($Ids) == 0) {
             return 0;
         }
@@ -194,7 +227,7 @@ class HomeMaticServiceMessages extends HMSystemVariableBase
      */
     protected function ReadValues(bool $Full): bool
     {
-        $Output = $this->RunScript(\HMExtended\ServiceMessages::Script());
+        $Output = $this->RunScript(\HMExtended\ServiceMessages::Script($this->ReadPropertyBoolean(\HMExtended\Device\Property::ShowAlarms)));
         if ($Output === false) {
             return false;
         }
@@ -213,11 +246,16 @@ class HomeMaticServiceMessages extends HMSystemVariableBase
     }
 
     /**
-     * Das CCU-Programm reagiert auf die Systemvariable „Servicemeldungen“ (ID 41).
+     * Das CCU-Programm reagiert auf die Systemvariable „Servicemeldungen“ (ID 41), mit Alarmmeldungen auch auf
+     * „Alarmmeldungen“ (ID 40).
      */
     protected function ProgramVariables(): array
     {
-        return [\HMExtended\ServiceMessages::CounterVariable => \HMExtended\ServiceMessages::CounterValueType];
+        $Variables = [\HMExtended\ServiceMessages::CounterVariable => \HMExtended\ServiceMessages::CounterValueType];
+        if ($this->ReadPropertyBoolean(\HMExtended\Device\Property::ShowAlarms)) {
+            $Variables[\HMExtended\ServiceMessages::AlarmCounterVariable] = \HMExtended\ServiceMessages::CounterValueType;
+        }
+        return $Variables;
     }
 
     /**
@@ -267,7 +305,7 @@ class HomeMaticServiceMessages extends HMSystemVariableBase
     {
         return array_merge([
             'Service messages', 'No service messages', 'As of %s', 'Confirm', 'Confirm all', 'Confirm all service messages that can be confirmed?', 'Read CCU',
-            'Reachability', 'Battery', 'Sabotage', 'Configuration', 'Other', 'First', 'Last', 'Device not set up in Symcon', 'confirmable'
+            'Alarm', 'Reachability', 'Battery', 'Sabotage', 'Configuration', 'Other', 'First', 'Last', 'Device not set up in Symcon', 'confirmable'
         ], array_keys(self::MessageTexts()));
     }
 
@@ -296,7 +334,7 @@ class HomeMaticServiceMessages extends HMSystemVariableBase
      */
     private function Confirm(array $Ids): array|false
     {
-        $Output = $this->RunScript(\HMExtended\ServiceMessages::ConfirmScript($Ids));
+        $Output = $this->RunScript(\HMExtended\ServiceMessages::ConfirmScript($Ids, $this->ReadPropertyBoolean(\HMExtended\Device\Property::ShowAlarms)));
         if ($Output === false) {
             return false;
         }

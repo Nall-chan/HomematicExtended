@@ -36,7 +36,8 @@
 
 - Liest alle anstehenden Servicemeldungen der CCU, so wie sie die WebUI unter `Servicemeldungen` zeigt: Gerät, Kanal, Meldung, Raum, Schnittstelle, erstes und letztes Auftreten.  
 - Ordnet die Meldungen nach Art: Erreichbarkeit, Batterie, Sabotage, Konfiguration und Sonstige.  
-- Bestätigt einzelne oder alle Meldungen, die sich bestätigen lassen (z.B. „Gerätekommunikation war gestört“).  
+- Zeigt auf Wunsch auch die anstehenden Alarmmeldungen der CCU (WebUI `Alarmmeldungen`) als eigene Art `Alarm`: eigene Alarmvariablen und die internen Alarme der CCU, z.B. `WatchDog: …`.  
+- Bestätigt einzelne oder alle Meldungen, die sich bestätigen lassen (z.B. „Gerätekommunikation war gestört“). Alarmmeldungen werden nur einzeln bestätigt.  
 - Zeigt zu jeder Meldung, ob das Gerät in Symcon als Instanz eingerichtet ist.  
 - Änderungen kommen sofort in Symcon an: Ein Programm auf der CCU drückt bei jeder Änderung der Servicemeldungen eine Taste der virtuellen Fernbedienung. Das Modul legt dieses Programm auf Wunsch selbst an.  
 - Die Instanz legt keine Statusvariablen an. Die Meldungen zeigt eine eigene Kachel, Skripte erhalten sie per [PHP-Befehl](#7-php-befehlsreferenz).  
@@ -68,15 +69,19 @@ Dieses Modul ist Bestandteil der [HomeMaticExtended-Library](../).
 2. `Übernehmen`.  
 3. Mit `CCU-Programm anlegen oder aktualisieren` das Programm auf der CCU anlegen. Die Zeile darüber zeigt, ob das Programm vorhanden ist.  
 
+   `Auch die Alarmmeldungen der CCU anzeigen` nimmt die anstehenden Alarmvariablen der CCU in die Liste auf. Neue Instanzen haben den Haken gesetzt. Instanzen, die mit einer Version vor 4.21 angelegt wurden, behalten ihr Verhalten und zeigen die Alarmmeldungen erst, wenn der Haken gesetzt wird. Nach dem Ändern des Hakens das CCU-Programm über `CCU-Programm anlegen oder aktualisieren` erneuern, die Zeile darüber weist darauf hin.  
+
+   Wer auf einen bestimmten Alarm sofort reagieren will, nutzt dafür das Modul [HomeMatic Alarmvariable](../AlarmVariable/): Es stellt den Zustand eines Alarms als Statusvariable bereit. Die Kachel der Servicemeldungen ist die Übersicht über alles, was auf der CCU ansteht.  
+
    Ohne Taste liest die Instanz nur auf Anforderung (Kachel, PHP-Befehl, Schaltfläche `CCU lesen`) oder zyklisch, wenn ein Intervall eingestellt ist.  
 
 ![Konfiguration](imgs/config.png)  
 
 ### Das CCU-Programm
 
-   Das Modul legt auf der CCU ein systeminternes Programm `Symcon Servicemeldungen <Instanz-ID>` an. Es reagiert auf jede Aktualisierung der Systemvariable `Servicemeldungen` (Anzahl der Meldungen) und drückt als Aktivität die gewählte Taste kurz. Das Event der Taste startet in Symcon das Lesen.  
+   Das Modul legt auf der CCU ein systeminternes Programm `Symcon Servicemeldungen <Instanz-ID>` an. Es reagiert auf jede Aktualisierung der Systemvariable `Servicemeldungen` (Anzahl der Meldungen) und drückt als Aktivität die gewählte Taste kurz. Das Event der Taste startet in Symcon das Lesen. Mit eingeschalteten Alarmmeldungen reagiert es zusätzlich auf die Systemvariable `Alarmmeldungen`.  
 
-   Die CCU aktualisiert die Systemvariable `Servicemeldungen` auch dann, wenn ein Gerät eine schon anstehende Meldung erneut sendet. Das kann alle paar Sekunden passieren. Die Instanz liest deshalb nach einem Tastendruck höchstens alle 30 Sekunden. Lesen per Kachel, PHP-Befehl oder Schaltfläche erfolgt immer sofort.  
+   Die CCU aktualisiert die Systemvariable `Servicemeldungen` auch dann, wenn ein Gerät eine schon anstehende Meldung erneut sendet. Das kann alle paar Sekunden passieren. Die Instanz liest deshalb nach einem Tastendruck höchstens alle 30 Sekunden, das gilt auch für Alarmmeldungen. Lesen per Kachel, PHP-Befehl oder Schaltfläche erfolgt immer sofort.  
 
    Für Name der Taste, belegte Tasten, Löschen und systeminterne Programme gilt dasselbe wie beim Modul [HomeMatic Systemvariablen](../SystemVariables/#das-ccu-programm). Das Modul ändert und löscht nur das eigene Programm.  
 
@@ -86,6 +91,7 @@ Dieses Modul ist Bestandteil der [HomeMaticExtended-Library](../).
 | :----------------------------------------: | :-----------: | :----: | :------------: | :-------------------------------------------------------------------------------------------------------------------------: |
 | Taste der virtuellen Fernbedienung der CCU |    Address    | string | `XXX9999999:n` | Adresse der Taste, `BidCoS-RF:1` bis `BidCoS-RF:50` oder `HmIP-RCV-1:1` bis `HmIP-RCV-1:50`. Der Platzhalter bedeutet: keine Taste |
 |    Zusätzlich zyklisch lesen (0 = aus)     |   Interval    |  int   |       0        |                                       Intervall in Sekunden, 0 = aus, sonst mindestens 5                                        |
+|  Auch die Alarmmeldungen der CCU anzeigen  |  ShowAlarms   |  bool  |      true      |             Anstehende Alarmvariablen der CCU als Art `Alarm` aufnehmen. Instanzen aus Versionen vor 4.21 erhalten `false`              |
 |                 Protokoll                  |   Protocol    |  int   |       0        |                                  Wird nicht im Formular angezeigt, ergibt sich aus der Taste                                   |
 
 ```php
@@ -120,6 +126,7 @@ IPS_ApplyChanges(12345);
 - Die Suche oben rechts durchsucht Gerät, Adresse, Gerätetyp, Raum, Gewerk und Meldung (ab ca. 7 × 4).  
 - `Stand <Uhrzeit>` zeigt, wann zuletzt gelesen wurde. Ein Klick darauf liest sofort neu, währenddessen dreht sich das Symbol.  
 - Meldungen, die sich bestätigen lassen, haben einen Knopf `Bestätigen`. `Alle bestätigen` in der Kopfzeile (ab ca. 7 × 4) bestätigt nach einer Rückfrage alle.  
+- Alarmmeldungen zeigen den Namen der Alarmvariable und, soweit vorhanden, den auslösenden Kanal mit Raum. Sie zählen bei der Anzahl mit, haben immer den Knopf `Bestätigen` und werden von `Alle bestätigen` nicht erfasst.  
 - Geräte ohne Instanz in Symcon sind gekennzeichnet (`Gerät nicht in Symcon eingerichtet`).  
 
 ### WebFront Visualisierung
@@ -134,7 +141,7 @@ Das klassische WebFront wird nicht unterstützt, die Instanz bietet nur die Kach
 array|false HM_GetServiceMessages(integer $InstanzID);
 ```
 
-   Liest die anstehenden Servicemeldungen sofort von der CCU und liefert sie als Liste, die neueste zuerst. Ohne Meldungen ist die Liste leer. Jede Meldung enthält:  
+   Liest die anstehenden Servicemeldungen (mit der Eigenschaft `ShowAlarms` auch die Alarmmeldungen) sofort von der CCU und liefert sie als Liste, die neueste zuerst. Ohne Meldungen ist die Liste leer. Jede Meldung enthält:  
 
 | Feld           | Typ     | Inhalt                                                                                                   |
 | :------------- | :------ | :------------------------------------------------------------------------------------------------------- |
@@ -145,7 +152,7 @@ array|false HM_GetServiceMessages(integer $InstanzID);
 | `datapoint`    | string  | Datenpunkt der Meldung, z.B. `UNREACH`, `LOWBAT`, `CONFIG_PENDING`, `SABOTAGE`                           |
 | `value`        | mixed   | Wert des Datenpunkts                                                                                     |
 | `text`         | string  | Text des Wertes bei Aufzählungen (z.B. `SABOTAGE`), sonst leer                                           |
-| `group`        | string  | Art: `unreach`, `battery`, `sabotage`, `config` oder `other`                                             |
+| `group`        | string  | Art: `unreach`, `battery`, `sabotage`, `config`, `other` oder `alarm` (Alarmmeldung)                     |
 | `interface`    | string  | Schnittstelle: `BidCos-RF`, `HmIP-RF`, `BidCos-Wired` usw.                                               |
 | `type`         | string  | Gerätetyp, z.B. `HM-OU-LED16`                                                                            |
 | `deviceName`   | string  | Name des Gerätes auf der CCU                                                                             |
@@ -154,9 +161,12 @@ array|false HM_GetServiceMessages(integer $InstanzID);
 | `functions`    | string  | Gewerke des Kanals, kommagetrennt                                                                        |
 | `first`        | int     | Erstes Auftreten (Unix-Zeit)                                                                             |
 | `last`         | int     | Letztes Auftreten (Unix-Zeit)                                                                            |
-| `confirmable`  | bool    | `true`, wenn sich die Meldung bestätigen lässt                                                           |
+| `confirmable`  | bool    | `true`, wenn sich die Meldung bestätigen lässt (bei Alarmmeldungen immer)                                |
+| `alarmName`    | string  | Name der Alarmvariable bei Alarmmeldungen, sonst leer                                                    |
 | `instanceID`   | int     | Symcon-Instanz des Gerätes, `0` wenn keine gefunden wurde                                                |
 | `instanceName` | string  | Name dieser Instanz, sonst leer                                                                          |
+
+   Bei Alarmmeldungen ohne Auslöser (z.B. `WatchDog: …`) sind die Felder zum Gerät leer.  
 
 ```php
 // Alle Batteriemeldungen ausgeben
@@ -177,7 +187,7 @@ bool HM_ConfirmServiceMessage(integer $InstanzID, integer $MessageID);
 int|false HM_ConfirmAllServiceMessages(integer $InstanzID);
 ```
 
-   Bestätigt alle Meldungen, die sich bestätigen lassen. Liefert die Anzahl der bestätigten Meldungen (auch `0`).  
+   Bestätigt alle Servicemeldungen, die sich bestätigen lassen. Alarmmeldungen bleiben stehen, sie werden nur einzeln mit `HM_ConfirmServiceMessage` bestätigt. Liefert die Anzahl der bestätigten Meldungen (auch `0`).  
 
 ```php
 string HM_CreateCCUProgram(integer $InstanzID);

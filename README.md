@@ -214,6 +214,15 @@ Erweitert IPS um die native Unterstützung von:
 
 ### 2. Changelog
 
+**Version 4.21:**
+
+> [!IMPORTANT]
+> Vorhandene Instanzen des Moduls Servicemeldungen zeigen die Alarmmeldungen erst, wenn im Konfigurationsformular `Auch die Alarmmeldungen der CCU anzeigen` gesetzt und danach das CCU-Programm über die Schaltfläche aktualisiert wird. Neu angelegte Instanzen zeigen sie von Anfang an.
+
+**Neue Funktionen und Aktionen**
+
+* [HomeMatic Servicemeldungen](ServiceMessages/): Die Kachel und `HM_GetServiceMessages` enthalten auf Wunsch auch die anstehenden Alarmmeldungen der CCU als eigene Art `Alarm` (eigene Alarmvariablen und interne Alarme wie `WatchDog: …`). Alarmmeldungen lassen sich einzeln bestätigen, `Alle bestätigen` lässt sie stehen.  
+
 **Version 4.20:**
 
 > [!IMPORTANT]

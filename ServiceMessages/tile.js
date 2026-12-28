@@ -1,14 +1,16 @@
 /* Servicemeldungen – Kachel.
    mini (1×1) = Anzahl der Meldungen; compact (3×2) = Liste mit Filtern; wide/full (7×4) = links die Anzahl je Art, rechts die Liste
-   mit Filtern, Suche, „CCU lesen“ und „Alle bestätigen“. Bestätigen gibt es nur für Meldungen, die die CCU bestätigen lässt. */
+   mit Filtern, Suche, „CCU lesen“ und „Alle bestätigen“. Bestätigen gibt es nur für Meldungen, die die CCU bestätigen lässt.
+   Alarmmeldungen (Art „Alarm“, optional) zeigen den Namen der Alarmvariable und werden nur einzeln bestätigt. */
 (function () {
   'use strict';
   // Filterleiste braucht Platz: unter ca. 4 Spalten Breite nur die Anzahl
   HMT.miniWidth = 300;
   const { T, esc, icon, val } = HMT;
-  const GROUPS = [['all', 'All'], ['unreach', 'Reachability'], ['battery', 'Battery'], ['sabotage', 'Sabotage'], ['config', 'Configuration'], ['other', 'Other']];
-  const GROUP_ICON = { unreach: 'linkOff', battery: 'battery', sabotage: 'shield', config: 'sync', other: 'warning' };
-  const GROUP_CLASS = { unreach: 'error', battery: 'warning', sabotage: 'error', config: '', other: 'warning' };
+  const GROUPS = [['all', 'All'], ['alarm', 'Alarm'], ['unreach', 'Reachability'], ['battery', 'Battery'], ['sabotage', 'Sabotage'], ['config', 'Configuration'], ['other', 'Other']];
+  HMT.icons.alarm = 'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z';
+  const GROUP_ICON = { alarm: 'alarm', unreach: 'linkOff', battery: 'battery', sabotage: 'shield', config: 'sync', other: 'warning' };
+  const GROUP_CLASS = { alarm: 'error', unreach: 'error', battery: 'warning', sabotage: 'error', config: '', other: 'warning' };
   // Kurzname der Schnittstelle
   const IFACE = { 'BidCos-RF': 'RF', 'HmIP-RF': 'HmIP', 'BidCos-Wired': 'Wired', 'VirtualDevices': 'Virtual' };
   const ifaceLabel = i => IFACE[i] || i || '?';
@@ -19,13 +21,16 @@
     const dp = T(m.datapoint);
     return (typeof m.value === 'number' && m.value !== 1) ? dp + ' (' + m.value + ')' : dp;
   };
-  const deviceLabel = m => m.instanceName || m.channelName || m.deviceName || m.address;
+  const isAlarm = m => m.group === 'alarm';
+  // Alarmmeldung: Name der Alarmvariable, darunter der Auslöser (Kanal), soweit vorhanden
+  const deviceLabel = m => isAlarm(m) ? m.alarmName : (m.instanceName || m.channelName || m.deviceName || m.address);
+  const alarmTrigger = m => m.channelName || m.deviceName || '';
 
   function row(m, size) {
     // Nur der Name der Symcon-Instanz, kein Öffnen per Klick: die Instanzen liegen meist außerhalb des Objektbaums der Visu
-    const name = m.instanceID ? '<span class="l1">' + esc(deviceLabel(m)) + '</span>'
+    const name = (m.instanceID || isAlarm(m)) ? '<span class="l1">' + esc(deviceLabel(m)) + '</span>'
       : '<span class="l1" title="' + esc(T('Device not set up in Symcon')) + '">' + esc(deviceLabel(m)) + '</span>';
-    const l2 = [messageText(m), size === 'compact' ? '' : m.address, size === 'full' ? m.type : '', size === 'compact' ? '' : m.rooms,
+    const l2 = [isAlarm(m) ? alarmTrigger(m) : messageText(m), size === 'compact' ? '' : m.address, size === 'full' ? m.type : '', size === 'compact' ? '' : m.rooms,
       size === 'full' ? ifaceLabel(m.interface) : ''].filter(x => x).map(esc).join(' · ');
     const times = size === 'full' && m.first && m.first !== m.last
       ? '<span title="' + esc(T('First')) + ' / ' + esc(T('Last')) + '">' + esc(HMT.time(m.first)) + ' – ' + esc(HMT.time(m.last)) + '</span>'
@@ -60,14 +65,16 @@
     if (size === 'mini') return kpi;
 
     // Filter: Art der Meldung und Schnittstelle (nur vorhandene); eine gemerkte Schnittstelle ohne Meldung gilt als „Alle“
-    const ifaces = Array.from(new Set(all.map(m => m.interface))).sort();
+    // Alarmmeldungen ohne Auslöser haben keine Schnittstelle und erzeugen keinen eigenen Chip
+    const ifaces = Array.from(new Set(all.filter(m => m.interface || !isAlarm(m)).map(m => m.interface))).sort();
     let iface = HMT.chip('iface', 'all');
     if (iface !== 'all' && !ifaces.includes(iface)) iface = 'all';
     const list = all.filter(m => (group === 'all' || m.group === group) && (iface === 'all' || m.interface === iface) &&
-      HMT.matches([deviceLabel(m), m.deviceName, m.address, m.type, m.rooms, m.functions, messageText(m)]));
+      HMT.matches([deviceLabel(m), m.deviceName, m.channelName, m.address, m.type, m.rooms, m.functions, isAlarm(m) ? T('Alarm') : messageText(m)]));
     const def = size === 'compact' ? 10 : 50;
     const items = HMT.slice('messages', list, def);
-    const confirmable = all.filter(m => m.confirmable).length;
+    // „Alle bestätigen“ gilt nicht für Alarmmeldungen, sie werden nur einzeln bestätigt
+    const confirmable = all.filter(m => m.confirmable && !isAlarm(m)).length;
     // Zeile 1: Filter Art und Schnittstelle (nur vorhandene, Gruppen nur, wenn es etwas zu wählen gibt), ab 7×4 rechts die Suche;
     // Zeile 2: Einträge links, rechts Alle bestätigen (ab 7×4) bzw. CCU lesen (3×2)
     const chips = (groups.length > 1 ? HMT.chips('group', [['all', 'All']].concat(groups), 'all', group) : '') +

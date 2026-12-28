@@ -18,6 +18,15 @@
             "suffix": "seconds",
             "minimum": 0,
             "maximum": 86400
+        },
+        {
+            "name": "ShowAlarms",
+            "type": "CheckBox",
+            "caption": "Show alarm messages of the CCU as well"
+        },
+        {
+            "type": "Label",
+            "caption": "Alarm messages are the pending alarm variables of the CCU. After changing this setting the CCU program must be updated, it then also reacts to the alarm messages."
         }
     ],
     "status": [
