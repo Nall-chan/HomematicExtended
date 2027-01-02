@@ -3,6 +3,12 @@
     <php>
         <const name="PHPUNIT_TESTSUITE" value="true"/>
     </php>
+    <testsuites>
+        <testsuite name="HomematicExtended">
+            <directory>.</directory>
+            <exclude>stubs</exclude>
+        </testsuite>
+    </testsuites>
     <source>
         <include>
             <directory suffix=".php">../HomematicExtended</directory>

@@ -11,7 +11,7 @@ declare(strict_types=1);
  * @copyright     2015-2026 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
- * @version       4.01
+ * @version       4.22
  */
 require_once __DIR__ . '/../libs/HMBase.php';  // HMBase Klasse
 
@@ -82,7 +82,8 @@ class HomeMaticDisWM55 extends HMBase
         $this->RegisterPropertyString(self::PropertyExpertTriggers, '[]');
 
         $ID = $this->FindIDForIdent(self::ScriptIdent);
-        if ($ID == 0) {
+        // Im StandBy einer Replikation kommt das Objekt vom Master, ein eigenes mit gleichem Ident stört den Abgleich
+        if (($ID == 0) && !$this->IsReplicationStandby()) {
             $this->RegisterScript(self::ScriptIdent, 'Display Script', $this->CreateDisplayScript(), -1);
             $ID = $this->FindIDForIdent(self::ScriptIdent);
             IPS_SetHidden($ID, true);

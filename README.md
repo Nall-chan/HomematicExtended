@@ -214,6 +214,12 @@ Erweitert IPS um die native Unterstützung von:
 
 ### 2. Changelog
 
+**Version 4.22:**
+
+**Änderungen**
+
+* Interne Verbesserungen.  
+
 **Version 4.21:**
 
 > [!IMPORTANT]

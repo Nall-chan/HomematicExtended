@@ -10,7 +10,7 @@ declare(strict_types=1);
  * @author        Michael Tröger <nall4chan@gmail.com>
  * @copyright     2015-2026 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
- * @version       4.01
+ * @version       4.22
  */
 eval('declare(strict_types=1);namespace HMExtended {?>' . file_get_contents(__DIR__ . '/helper/DebugHelper.php') . '}');
 eval('declare(strict_types=1);namespace HMExtended {?>' . file_get_contents(__DIR__ . '/helper/BufferHelper.php') . '}');
@@ -18,6 +18,7 @@ eval('declare(strict_types=1);namespace HMExtended {?>' . file_get_contents(__DI
 eval('declare(strict_types=1);namespace HMExtended {?>' . file_get_contents(__DIR__ . '/helper/VariableHelper.php') . '}');
 eval('declare(strict_types=1);namespace HMExtended {?>' . file_get_contents(__DIR__ . '/helper/VariableProfileHelper.php') . '}');
 eval('declare(strict_types=1);namespace HMExtended {?>' . file_get_contents(__DIR__ . '/helper/AttributeArrayHelper.php') . '}');
+eval('declare(strict_types=1);namespace HMExtended {?>' . file_get_contents(__DIR__ . '/helper/ReplicationHelper.php') . '}');
 require_once __DIR__ . '/HMTypes.php';  // HMTypes Data
 require_once __DIR__ . '/HMScriptParser.php';  // Parser für die Antworten der CCU
 
@@ -71,6 +72,7 @@ trait HMPresentationVariable
  * @method bool IORequestAction(string $Ident, mixed $Value)
  * @method void IOMessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data)
  * @method int IORegisterParent()
+ * @method bool IsReplicationStandby()
  */
 abstract class HMBase extends IPSModuleStrict
 {
@@ -79,6 +81,7 @@ abstract class HMBase extends IPSModuleStrict
         \HMExtended\VariableProfileHelper,
         \HMExtended\BufferHelper,
         \HMExtended\AttributeArrayHelper,
+        \HMExtended\ReplicationStandby,
         HMPresentationVariable,
         \HMExtended\InstanceStatus {
             \HMExtended\InstanceStatus::RegisterParent as IORegisterParent;

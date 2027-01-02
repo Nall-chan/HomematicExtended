@@ -11,7 +11,7 @@ declare(strict_types=1);
  * @copyright     2015-2026 Michael Tröger
  * @license       Custom Non-Commercial Share-Alike License (see LICENSE)
  *
- * @version       4.03
+ * @version       4.22
  */
 require_once __DIR__ . '/HMBase.php';  // HMBase Klasse
 require_once __DIR__ . '/HMWriteValue.php';  // HM_WriteValue… über die Bedienung der Statusvariable
@@ -1039,6 +1039,10 @@ class HMHeatingDevice extends HMBase
         $this->WeekSchedules = [];
         $EventId = $this->FindIDForIdent(self::EVENT);
         if ($EventId == 0) {
+            // Im StandBy einer Replikation kommt das Objekt vom Master, ein eigenes mit gleichem Ident stört den Abgleich
+            if ($this->IsReplicationStandby()) {
+                return;
+            }
             $EventId = IPS_CreateEvent(2);
             IPS_SetParent($EventId, $this->InstanceID);
             IPS_SetIdent($EventId, self::EVENT);
